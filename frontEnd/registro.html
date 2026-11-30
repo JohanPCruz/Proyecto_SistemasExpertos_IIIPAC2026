@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Registro · Matrícula UNAH</title>
+  <link rel="icon" href="assets/logo.svg">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/estilos.css" rel="stylesheet">
+</head>
+<body>
+  <div class="acceso">
+    <section class="acceso-hero d-none d-lg-flex">
+      <div class="d-flex align-items-center gap-3">
+        <img src="assets/logo.svg" width="56" height="56" alt="">
+        <div class="lh-sm">
+          <div class="fw-bold font-titulo fs-5">Universidad Nacional Autónoma de Honduras</div>
+          <div class="small fw-semibold texto-oro">Sistema de Matrícula en Línea</div>
+        </div>
+      </div>
+      <div class="my-5 my-lg-0">
+        <div class="franja mb-4"></div>
+        <h1 class="display-5 fw-bold lh-1 mb-3">Crea tu cuenta<br>y matricúlate.</h1>
+        <p class="fs-5 text-white-50 mb-0 ancho-480">Necesitas tu correo institucional y tu número de cuenta.</p>
+      </div>
+      <div class="hero-extra"></div>
+    </section>
+
+    <main class="acceso-form">
+      <div class="acceso-card acceso-card-ancha">
+        <div class="d-flex d-lg-none align-items-center gap-2 mb-4">
+          <img src="assets/logo.svg" width="48" height="48" alt="">
+          <strong class="text-unah">Matrícula UNAH</strong>
+        </div>
+        <a href="index.html" class="small"><i class="bi bi-arrow-left"></i> Volver a iniciar sesión</a>
+        <h2 class="fw-bold text-unah mt-3 mb-1">Crear cuenta de estudiante</h2>
+        <p class="text-suave mb-4">Todos los campos son obligatorios.</p>
+        <div id="registroError" role="alert"></div>
+
+        <form id="formRegistro" action="index.html">
+          <div class="row g-3">
+            <div class="col-sm-6">
+              <label class="form-label fw-semibold" for="nombres">Nombres</label>
+              <input class="form-control" id="nombres" minlength="2" required>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label fw-semibold" for="apellidos">Apellidos</label>
+              <input class="form-control" id="apellidos" minlength="2" required>
+            </div>
+            <div class="col-sm-7">
+              <label class="form-label fw-semibold" for="correo">Correo institucional</label>
+              <input class="form-control" id="correo" type="email" pattern=".+@unah\.hn" title="Usa tu correo con dominio @unah.hn" placeholder="usuario@unah.hn" required>
+            </div>
+            <div class="col-sm-5">
+              <label class="form-label fw-semibold" for="cuenta">Número de cuenta</label>
+              <input class="form-control mono" id="cuenta" pattern="\d{11}" title="Debe tener 11 dígitos" inputmode="numeric" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold" for="carrera">Carrera</label>
+              <select class="form-select" id="carrera" required>
+                <option value="">Selecciona…</option>
+                <option>Ingeniería en Sistemas</option>
+                <option>Ingeniería Civil</option>
+                <option>Ingeniería Industrial</option>
+                <option>Licenciatura en Informática Administrativa</option>
+                <option>Matemática</option>
+              </select>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label fw-semibold" for="password">Contraseña</label>
+              <input class="form-control" id="password" type="password" pattern="(?=.*[A-Z])(?=.*\d).{8,}" title="Mínimo 8 caracteres, una mayúscula y un número" autocomplete="new-password" required>
+              <div class="form-text">Mín. 8 caracteres, una mayúscula y un número.</div>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label fw-semibold" for="password2">Confirmar contraseña</label>
+              <input class="form-control" id="password2" type="password" autocomplete="new-password" required>
+            </div>
+            <div class="col-12">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="terminos" required>
+                <label class="form-check-label small" for="terminos">Acepto el reglamento de matrícula y el uso de mis datos para fines académicos.</label>
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-unah w-100 py-2 mt-4" type="submit">Crear cuenta</button>
+        </form>
+      </div>
+    </main>
+  </div> 
+</body>
+</html>

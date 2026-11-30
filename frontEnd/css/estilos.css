@@ -1,0 +1,222 @@
+/* =========================================================
+   Sistema de Matrícula UNAH
+   Identidad visual: azul institucional + oro
+   ========================================================= */
+:root {
+  --unah-azul: #00306e;
+  --unah-azul-900: #001d45;
+  --unah-azul-700: #0a3f86;
+  --unah-azul-500: #1f5fb8;
+  --unah-azul-100: #e6eef9;
+  --unah-oro: #ffc72c;
+  --unah-oro-600: #e5a800;
+  --unah-oro-100: #fff6d9;
+  --fondo: #f3f5f9;
+  --superficie: #ffffff;
+  --borde: #dfe5ef;
+  --texto: #1b2433;
+  --texto-suave: #5d6b82;
+  --ok: #1a8754;
+  --peligro: #c62f3c;
+  --aviso: #b97900;
+  --radio: 14px;
+  --sombra: 0 1px 2px rgba(0, 29, 69, .06), 0 6px 18px rgba(0, 29, 69, .06);
+  --bs-body-font-family: "Open Sans", system-ui, sans-serif;
+  --bs-primary: var(--unah-azul);
+  --bs-primary-rgb: 0, 48, 110;
+  --bs-link-color: var(--unah-azul-500);
+  --bs-link-color-rgb: 31, 95, 184; 
+}
+
+body { background: var(--fondo); color: var(--texto); }
+h1, h2, h3, h4, h5, .font-titulo { font-family: "Montserrat", sans-serif; letter-spacing: -.01em; }
+.text-suave { color: var(--texto-suave) !important; }
+.text-unah { color: var(--unah-azul) !important; }
+.text-oro { color: var(--unah-oro-600) !important; }
+.bg-unah { background: var(--unah-azul) !important; }
+.bg-oro { background: var(--unah-oro) !important; }
+.mono { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
+
+/* ---------- Botones ---------- */
+.btn-unah { --bs-btn-bg: var(--unah-azul); --bs-btn-border-color: var(--unah-azul); --bs-btn-color: #fff;
+  --bs-btn-hover-bg: var(--unah-azul-700); --bs-btn-hover-border-color: var(--unah-azul-700); --bs-btn-hover-color: #fff;
+  --bs-btn-active-bg: var(--unah-azul-900); --bs-btn-disabled-bg: #8a9bb5; --bs-btn-disabled-border-color: #8a9bb5; font-weight: 600; }
+.btn-oro { --bs-btn-bg: var(--unah-oro); --bs-btn-border-color: var(--unah-oro); --bs-btn-color: var(--unah-azul-900);
+  --bs-btn-hover-bg: var(--unah-oro-600); --bs-btn-hover-border-color: var(--unah-oro-600); --bs-btn-hover-color: var(--unah-azul-900);
+  --bs-btn-active-bg: var(--unah-oro-600); font-weight: 700; }
+.btn-outline-unah { --bs-btn-color: var(--unah-azul); --bs-btn-border-color: var(--unah-azul);
+  --bs-btn-hover-bg: var(--unah-azul); --bs-btn-hover-color: #fff; --bs-btn-hover-border-color: var(--unah-azul); font-weight: 600; }
+
+/* ---------- Acceso (login / registro) ---------- */
+.acceso { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; }
+.acceso-hero { background: radial-gradient(circle at 15% 20%, #0c4a9c 0, transparent 45%),
+  linear-gradient(150deg, var(--unah-azul) 0%, var(--unah-azul-900) 100%);
+  color: #fff; padding: 56px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; }
+.acceso-hero::after { content: ""; position: absolute; right: -120px; bottom: -120px; width: 380px; height: 380px;
+  border: 46px solid rgba(255, 199, 44, .14); border-radius: 50%; }
+.acceso-hero .franja { width: 64px; height: 6px; background: var(--unah-oro); border-radius: 3px; }
+.acceso-form { display: flex; align-items: center; justify-content: center; padding: 40px 20px; }
+.acceso-card { width: 100%; max-width: 440px; }
+.hero-dato { border-left: 3px solid var(--unah-oro); padding-left: 12px; }
+@media (max-width: 991.98px) {
+  .acceso { grid-template-columns: 1fr; }
+  .acceso-hero { padding: 28px 20px; min-height: auto; }
+  .acceso-hero .hero-extra { display: none; }
+}
+
+/* ---------- Shell (sidebar + topbar) ---------- */
+.shell { display: flex; min-height: 100vh; }
+.sidebar { --bs-offcanvas-width: 280px; flex-shrink: 0; background-color: var(--unah-azul-900) !important; color: #c9d6ea; display: flex; flex-direction: column; }
+@media (min-width: 992px) { .sidebar { width: 264px; position: sticky; top: 0; height: 100vh; } }
+.sidebar .marca { padding: 20px 20px 16px; border-bottom: 1px solid rgba(255, 255, 255, .08); }
+.sidebar .menu { padding: 14px 12px; overflow-y: auto; flex: 1; }
+.sidebar .menu-titulo { font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: #7f95b8; padding: 12px 12px 6px; font-weight: 700; }
+.sidebar .nav-link { color: #c9d6ea; border-radius: 10px; padding: 9px 12px; display: flex; align-items: center; gap: 12px; font-weight: 500; position: relative; }
+.sidebar .nav-link:hover { background: rgba(255, 255, 255, .06); color: #fff; }
+.sidebar .nav-link.active { background: rgba(255, 199, 44, .12); color: #fff; }
+.sidebar .nav-link.active::before { content: ""; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 4px; border-radius: 0 4px 4px 0; background: var(--unah-oro); }
+.sidebar .nav-link.active i { color: var(--unah-oro); }
+.sidebar .nav-link .badge { margin-left: auto; }
+.sidebar .pie { padding: 14px 20px; border-top: 1px solid rgba(255, 255, 255, .08); font-size: .8rem; }
+
+.contenido { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.topbar { background: var(--superficie); border-bottom: 1px solid var(--borde); padding: 10px 28px; display: flex; align-items: center; gap: 14px;
+  position: sticky; top: 0; z-index: 1020; }
+.topbar .periodo-chip { background: var(--unah-oro-100); color: #7a5600; border: 1px solid #f3dc92; border-radius: 999px; padding: 4px 12px; font-size: .8rem; font-weight: 600; }
+.avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--unah-azul); color: var(--unah-oro); display: grid; place-items: center;
+  font-weight: 700; font-family: "Montserrat"; font-size: .9rem; }
+main.pantalla { padding: 28px; max-width: 1320px; width: 100%; }
+@media (max-width: 991.98px) {
+  .topbar { padding: 10px 16px; }
+  main.pantalla { padding: 20px 16px; }
+}
+
+/* ---------- Componentes ---------- */
+.encabezado { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between; margin-bottom: 22px; }
+.encabezado h1 { font-size: 1.6rem; font-weight: 700; margin: 0; color: var(--unah-azul-900); }
+.migas { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--unah-azul-500); font-weight: 700; margin-bottom: 4px; }
+.tarjeta { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); box-shadow: var(--sombra); }
+.tarjeta-cuerpo { padding: 20px 22px; }
+.tarjeta-titulo { font-family: "Montserrat"; font-weight: 700; font-size: 1.02rem; color: var(--unah-azul-900); margin: 0; }
+.kpi { padding: 18px 20px; position: relative; overflow: hidden; height: 100%; }
+.kpi .etiqueta { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--texto-suave); font-weight: 700; }
+.kpi .valor { font-family: "Montserrat"; font-size: 1.65rem; font-weight: 800; color: var(--unah-azul-900); line-height: 1.2; margin-top: 6px; }
+.kpi .icono { position: absolute; right: 16px; top: 16px; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+  background: var(--unah-azul-100); color: var(--unah-azul); font-size: 1.2rem; }
+.kpi.destacado { background: linear-gradient(140deg, var(--unah-azul) 0%, var(--unah-azul-900) 100%); border: 0; color: #fff; }
+.kpi.destacado .etiqueta { color: #a9bddc; }
+.kpi.destacado .valor { color: #fff; }
+.kpi.destacado .icono { background: rgba(255, 199, 44, .18); color: var(--unah-oro); }
+
+.barra-uv { height: 10px; border-radius: 999px; background: var(--unah-azul-100); overflow: hidden; }
+.barra-uv > span { display: block; height: 100%; border-radius: 999px; background: var(--unah-azul); transition: width .4s; }
+.barra-uv > span.excede { background: var(--peligro); }
+.barra-uv > span.casi { background: var(--unah-oro-600); }
+
+.estado { display: inline-flex; align-items: center; gap: 6px; font-size: .76rem; font-weight: 700; border-radius: 999px; padding: 3px 10px; }
+.estado::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.estado-ok { background: #e3f4ea; color: var(--ok); }
+.estado-aviso { background: var(--unah-oro-100); color: var(--aviso); }
+.estado-error { background: #fbe5e7; color: var(--peligro); }
+.estado-neutro { background: #eceff4; color: #5d6b82; }
+.estado-info { background: var(--unah-azul-100); color: var(--unah-azul-700); }
+
+.codigo-asig { font-family: ui-monospace, Consolas, monospace; font-weight: 700; font-size: .8rem; color: var(--unah-azul-500);
+  background: var(--unah-azul-100); border-radius: 6px; padding: 2px 7px; white-space: nowrap; }
+
+.table-responsive { position: relative; }
+.table-unah { --bs-table-bg: transparent; margin: 0; }
+.table-unah thead th { font-size: .72rem; text-transform: uppercase; letter-spacing: .07em; color: var(--texto-suave); font-weight: 700;
+  border-bottom: 1px solid var(--borde); background: #f8fafd; padding: 12px 14px; white-space: nowrap; }
+.table-unah td { padding: 13px 14px; vertical-align: middle; border-color: #edf1f7; }
+.table-unah tbody tr:hover td { background: #fafcff; }
+
+.cupo { min-width: 150px; }
+.cupo .d-flex span { white-space: nowrap; }
+.table-unah td:has(> .codigo-asig:only-child), .table-unah td.text-nowrap { white-space: nowrap; }
+.cupo .progress { height: 6px; background: #e8edf5; }
+.cupo .progress-bar { background: var(--ok); }
+.cupo .progress-bar.casi { background: var(--unah-oro-600); }
+.cupo .progress-bar.lleno { background: var(--peligro); }
+
+/* Tarjetas de asignatura en catálogo */
+.asig-card { border: 1px solid var(--borde); border-radius: var(--radio); background: #fff; transition: box-shadow .2s, border-color .2s; }
+.asig-card:hover { border-color: #b9c9e3; box-shadow: var(--sombra); }
+.asig-card .asig-head { padding: 16px 18px; display: flex; gap: 14px; align-items: flex-start; border-bottom: 1px solid #edf1f7; }
+.asig-card .uv { min-width: 54px; text-align: center; background: var(--unah-azul); color: #fff; border-radius: 10px; padding: 6px 4px; line-height: 1.05; }
+.asig-card .uv strong { font-family: "Montserrat"; font-size: 1.25rem; display: block; color: var(--unah-oro); }
+.asig-card .uv small { font-size: .62rem; letter-spacing: .08em; }
+.seccion-row { display: grid; grid-template-columns: 70px 1.3fr 1.2fr 0.8fr 1.1fr 130px; gap: 12px; align-items: center; padding: 12px 18px; border-bottom: 1px dashed #e7ecf4; font-size: .9rem; }
+.seccion-row:last-child { border-bottom: 0; }
+.seccion-row .sec { font-family: "Montserrat"; font-weight: 800; color: var(--unah-azul); }
+@media (max-width: 767.98px) {
+  .seccion-row { grid-template-columns: 1fr 1fr; }
+  .seccion-row > :last-child { grid-column: 1 / -1; }
+}
+
+/* Horario semanal */
+.tabla-horario { width: 100%; min-width: 520px; table-layout: fixed; border-collapse: collapse; font-size: .74rem; }
+.tabla-horario th { color: var(--texto-suave); text-align: center; padding: 6px 2px; border-bottom: 1px solid var(--borde); }
+.tabla-horario td { height: 42px; padding: 2px; border: 1px solid #eef2f7; }
+.tabla-horario .clase { background: var(--unah-azul-100); border-left: 3px solid var(--unah-azul); padding: 3px 6px; font-weight: 700; color: var(--unah-azul-900); }
+.tabla-horario .seleccion { background: var(--unah-oro-100); border-left: 3px solid var(--unah-oro-600); }
+.tabla-horario .choque { background: #fbe5e7; border-left: 3px solid var(--peligro); }
+.tabla-horario small { display: block; font-weight: 400; }
+
+.vacio { text-align: center; padding: 48px 20px; color: var(--texto-suave); }
+.vacio i { font-size: 2.4rem; color: #b6c3d8; }
+
+.aviso-regla { border-radius: 10px; padding: 10px 12px; font-size: .84rem; display: flex; gap: 10px; align-items: flex-start; }
+.aviso-regla.error { background: #fbe5e7; color: #8d1e28; }
+.aviso-regla.warn { background: var(--unah-oro-100); color: #7a5600; }
+.aviso-regla.ok { background: #e3f4ea; color: #12603b; }
+
+.paso { display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--texto-suave); font-size: .9rem; }
+.paso .num { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; border: 2px solid #c3cfe2; font-weight: 800; }
+.paso.hecho .num { background: var(--unah-azul); border-color: var(--unah-azul); color: var(--unah-oro); }
+.paso.actual { color: var(--unah-azul-900); }
+.paso.actual .num { border-color: var(--unah-oro-600); background: var(--unah-oro); color: var(--unah-azul-900); }
+.paso-linea { flex: 1; height: 2px; background: #d6dfec; min-width: 24px; }
+
+.timeline { list-style: none; padding: 0; margin: 0; position: relative; }
+.timeline::before { content: ""; position: absolute; left: 17px; top: 6px; bottom: 6px; width: 2px; background: var(--borde); }
+.timeline li { position: relative; padding: 0 0 22px 52px; }
+.timeline .punto { position: absolute; left: 4px; top: 0; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: .85rem; color: #fff; }
+
+/* Acceso: muestra el formulario del tipo de usuario elegido */
+.form-admin { display: none; }
+.acceso-card:has(#tipoAdmin:checked) .form-estudiante { display: none; }
+.acceso-card:has(#tipoAdmin:checked) .form-admin { display: block; }
+
+/* Utilidades */
+.acceso-card-ancha { max-width: 560px; }
+.ancho-480 { max-width: 480px; }
+.buscador { max-width: 340px; }
+.texto-oro { color: var(--unah-oro); }
+.texto-xs { font-size: .72rem; }
+.avatar-lg { width: 88px; height: 88px; font-size: 1.8rem; }
+.resumen-fijo { position: sticky; top: 84px; }
+.forma-numero { font-size: 2rem; font-weight: 900; color: var(--unah-oro); line-height: 1; }
+
+/* Skeleton de carga */
+.skeleton { background: linear-gradient(90deg, #edf1f7 25%, #f6f8fb 50%, #edf1f7 75%); background-size: 200% 100%; animation: sk 1.2s infinite; border-radius: 10px; }
+@keyframes sk { from { background-position: 200% 0 } to { background-position: -200% 0 } }
+
+/* ---------- Comprobante (Forma 03) ---------- */
+.comprobante { background: #fff; max-width: 900px; margin: 0 auto; border: 1px solid var(--borde); border-radius: 6px; box-shadow: var(--sombra); position: relative; overflow: hidden; }
+.comprobante .cmp-cab { background: var(--unah-azul); color: #fff; padding: 22px 30px; display: flex; gap: 18px; align-items: center; }
+.comprobante .cmp-franja { height: 6px; background: var(--unah-oro); }
+.comprobante .cmp-cuerpo { padding: 26px 30px; }
+.comprobante .cmp-dato small { display: block; font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; color: var(--texto-suave); font-weight: 700; }
+.comprobante .cmp-dato span { font-weight: 600; }
+.comprobante table { font-size: .86rem; }
+.comprobante table thead th { background: var(--unah-azul-100); color: var(--unah-azul-900); font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; }
+.comprobante .tachado td { text-decoration: line-through; color: #98a3b5; }
+
+@media print {
+  body { background: #fff; }
+  .no-print, .sidebar, .topbar, .offcanvas, .toast-container { display: none !important; }
+  main.pantalla { padding: 0; max-width: none; }
+  .comprobante { box-shadow: none; border: 0; max-width: none; }
+  .comprobante .cmp-cab, .comprobante .cmp-franja, .comprobante table thead th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

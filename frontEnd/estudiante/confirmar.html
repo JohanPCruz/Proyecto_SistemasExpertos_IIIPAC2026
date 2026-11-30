@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Confirmar matrícula · Matrícula UNAH</title>
+  <link rel="icon" href="../assets/logo.svg">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../css/estilos.css" rel="stylesheet">
+</head>
+<body>
+  <div class="shell">
+    <!-- Menú lateral -->
+    <aside class="sidebar offcanvas-lg offcanvas-start" id="menu" tabindex="-1" aria-label="Menú principal">
+      <div class="marca d-flex align-items-center gap-2">
+        <img src="../assets/logo.svg" width="40" height="40" alt="">
+        <div class="lh-sm"><div class="fw-bold text-white font-titulo">UNAH</div><div class="small texto-oro">Matrícula en línea</div></div>
+      </div>
+      <div class="menu">
+        <div class="menu-titulo">Estudiante</div>
+        <nav class="nav flex-column gap-1">
+          <a class="nav-link" href="panel.html"><i class="bi bi-house-door"></i>Inicio</a>
+          <a class="nav-link" href="oferta.html"><i class="bi bi-search"></i>Oferta académica</a>
+          <a class="nav-link active" href="seleccion.html"><i class="bi bi-basket2"></i>Mi selección</a>
+          <a class="nav-link" href="matricula.html"><i class="bi bi-journal-check"></i>Mi matrícula</a>
+          <a class="nav-link" href="comprobante.html"><i class="bi bi-file-earmark-text"></i>Comprobante</a>
+          <a class="nav-link" href="historial.html"><i class="bi bi-clock-history"></i>Historial</a>
+          <a class="nav-link" href="perfil.html"><i class="bi bi-person-circle"></i>Mi perfil</a>
+        </nav>
+      </div>
+      <div class="pie"><div class="text-white fw-semibold">III PAC 2026</div><span class="estado estado-ok mt-2">Matrícula abierta</span></div>
+    </aside>
+
+    <div class="contenido">
+      <!-- Barra superior -->
+      <header class="topbar">
+        <button type="button" class="btn btn-light d-lg-none py-2" data-bs-toggle="offcanvas" data-bs-target="#menu" aria-label="Abrir menú"><i class="bi bi-list fs-5"></i></button>
+        <div class="d-none d-md-block fw-semibold text-unah font-titulo">Sistema de Matrícula Universitaria</div>
+        <span class="periodo-chip">III PAC 2026</span>
+        <div class="dropdown ms-auto">
+          <button type="button" class="btn d-flex align-items-center gap-2 p-1" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menú de usuario">
+            <span class="avatar">MJ</span><span class="d-none d-sm-block small fw-semibold">María José Ramírez</span><i class="bi bi-chevron-down small"></i>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="perfil.html">Mi perfil</a></li>
+            <li><a class="dropdown-item text-danger" href="../index.html">Cerrar sesión</a></li>
+          </ul>
+        </div>
+      </header>
+ 
+      <main class="pantalla mw-100">
+        <div class="encabezado"><div><div class="migas">Matrícula · Paso 2 de 2</div><h1>Confirmar matrícula</h1><p class="text-suave mb-0 mt-1">Revisa el resumen final antes de registrar tu matrícula.</p></div></div>
+        <div class="row g-3">
+          <div class="col-12 col-xl-8">
+            <section class="tarjeta tarjeta-cuerpo mb-3">
+              <div class="row g-3 small">
+                <div class="col-sm-6"><div class="text-suave">Estudiante</div><strong>María José Ramírez Flores</strong></div>
+                <div class="col-sm-3"><div class="text-suave">Cuenta</div><strong>20231000123</strong></div>
+                <div class="col-sm-3"><div class="text-suave">Período</div><strong>III PAC 2026</strong></div>
+              </div>
+            </section>
+            <section class="tarjeta">
+              <div class="tarjeta-cuerpo"><h2 class="tarjeta-titulo">Asignaturas a matricular</h2></div>
+              <div class="table-responsive">
+                <table class="table table-unah" id="tablaConfirmar">
+                  <thead><tr><th class="px-1 px-md-2">Código</th><th class="px-1 px-md-2">Asignatura</th><th class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">Sec.</th><th class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">Horario</th><th class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">Aula</th><th class="px-1 px-md-2">UV</th></tr></thead>
+                  <tbody><tr><td class="px-1 px-md-2"><span class="codigo-asig">IS-411</span></td><td class="px-1 px-md-2">Algoritmos y Estructuras de Datos<div class="d-xl-none d-print-none small text-suave">Sec. 1000 · LuMaMiJu 10:00–11:00 · B2-305</div></td><td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">1000</td><td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">LuMaMiJu 10:00–11:00</td><td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">B2-305</td><td class="px-1 px-md-2">4</td></tr></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+          <div class="col-12 col-xl-4">
+            <form class="tarjeta tarjeta-cuerpo" id="formConfirmar" action="comprobante.html">
+              <div class="text-center mb-3"><div class="text-suave small">Total después de confirmar</div><div class="display-5 fw-bold text-unah">15 UV</div><div class="barra-uv"><span style="width: 83%"></span></div></div>
+              <div class="aviso-regla warn mb-3"><i class="bi bi-info-circle-fill"></i><div>Podrás retirar asignaturas hasta el <strong>12 dic 2026</strong>.</div></div>
+              <div id="confirmarError" role="alert"></div>
+              <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="aceptar" required><label class="form-check-label small" for="aceptar">Revisé mis asignaturas y deseo confirmar mi matrícula.</label></div>
+              <button type="submit" class="btn btn-oro w-100 py-2"><i class="bi bi-shield-check me-1"></i>Confirmar matrícula</button>
+              <a href="seleccion.html" class="btn btn-link w-100 mt-1">Volver y modificar</a>
+            </form>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

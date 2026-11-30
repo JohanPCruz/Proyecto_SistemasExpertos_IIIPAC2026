@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Comprobante · Matrícula UNAH</title>
+  <link rel="icon" href="../assets/logo.svg">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../css/estilos.css" rel="stylesheet">
+</head>
+<body>
+  <div class="shell">
+    <!-- Menú lateral -->
+    <aside class="sidebar offcanvas-lg offcanvas-start" id="menu" tabindex="-1" aria-label="Menú principal">
+      <div class="marca d-flex align-items-center gap-2">
+        <img src="../assets/logo.svg" width="40" height="40" alt="">
+        <div class="lh-sm"><div class="fw-bold text-white font-titulo">UNAH</div><div class="small texto-oro">Matrícula en línea</div></div>
+      </div>
+      <div class="menu">
+        <div class="menu-titulo">Estudiante</div>
+        <nav class="nav flex-column gap-1">
+          <a class="nav-link" href="panel.html"><i class="bi bi-house-door"></i>Inicio</a>
+          <a class="nav-link" href="oferta.html"><i class="bi bi-search"></i>Oferta académica</a>
+          <a class="nav-link" href="seleccion.html"><i class="bi bi-basket2"></i>Mi selección</a>
+          <a class="nav-link" href="matricula.html"><i class="bi bi-journal-check"></i>Mi matrícula</a>
+          <a class="nav-link active" aria-current="page" href="comprobante.html"><i class="bi bi-file-earmark-text"></i>Comprobante</a>
+          <a class="nav-link" href="historial.html"><i class="bi bi-clock-history"></i>Historial</a>
+          <a class="nav-link" href="perfil.html"><i class="bi bi-person-circle"></i>Mi perfil</a>
+        </nav>
+      </div>
+      <div class="pie"><div class="text-white fw-semibold">III PAC 2026</div><span class="estado estado-ok mt-2">Matrícula abierta</span></div>
+    </aside>
+
+    <div class="contenido">
+      <!-- Barra superior -->
+      <header class="topbar">
+        <button type="button" class="btn btn-light d-lg-none py-2" data-bs-toggle="offcanvas" data-bs-target="#menu" aria-label="Abrir menú"><i class="bi bi-list fs-5"></i></button>
+        <div class="d-none d-md-block fw-semibold text-unah font-titulo">Sistema de Matrícula Universitaria</div>
+        <span class="periodo-chip">III PAC 2026</span>
+        <div class="dropdown ms-auto">
+          <button type="button" class="btn d-flex align-items-center gap-2 p-1" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menú de usuario">
+            <span class="avatar">MJ</span><span class="d-none d-sm-block small fw-semibold">María José Ramírez</span><i class="bi bi-chevron-down small"></i>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="perfil.html">Mi perfil</a></li>
+            <li><a class="dropdown-item text-danger" href="../index.html">Cerrar sesión</a></li>
+          </ul>
+        </div>
+      </header>
+
+      <main class="pantalla mw-100">
+        <div class="encabezado no-print">
+          <div><div class="migas">Estudiante</div><h1>Comprobante de matrícula</h1><p class="text-suave mb-0 mt-1">Asignaturas vigentes del período.</p></div>
+          <button type="button" class="btn btn-oro py-2" id="btnImprimir" onclick="window.print()"><i class="bi bi-printer me-1"></i>Imprimir o guardar PDF</button>
+        </div> 
+        <article class="comprobante">
+          <div class="cmp-cab flex-wrap flex-md-nowrap p-3">
+            <img src="../assets/logo.svg" width="64" height="64" alt="">
+            <div class="flex-grow-1 lh-sm"><div class="font-titulo fw-bold fs-5">Universidad Nacional Autónoma de Honduras</div><div class="small">Sistema de Matrícula en Línea</div></div>
+            <div class="text-end"><div class="small">Forma</div><div class="forma-numero">03</div></div>
+          </div>
+          <div class="cmp-franja"></div>
+          <div class="cmp-cuerpo p-3 p-md-4">
+            <div class="d-flex flex-wrap justify-content-between gap-3 mb-4">
+              <div><h2 class="h4 fw-bold text-unah mb-0">Comprobante de Matrícula</h2><div class="small text-suave">III PAC 2026</div></div>
+              <div><span class="estado estado-ok">Matrícula confirmada</span><div class="mono small mt-1">MAT-2026-3-004821</div></div>
+            </div>
+            <div class="row g-3 mb-4">
+              <div class="col-6 col-md-4 cmp-dato"><small>Estudiante</small><span>María José Ramírez Flores</span></div>
+              <div class="col-6 col-md-4 cmp-dato"><small>Número de cuenta</small><span>20231000123</span></div>
+              <div class="col-6 col-md-4 cmp-dato"><small>Carrera</small><span>Ingeniería en Sistemas</span></div>
+              <div class="col-6 col-md-4 cmp-dato"><small>Centro</small><span>Ciudad Universitaria</span></div>
+              <div class="col-6 col-md-4 cmp-dato"><small>Fecha de confirmación</small><span>21 nov 2026, 08:14 a. m.</span></div>
+              <div class="col-6 col-md-4 cmp-dato"><small>Última actualización</small><span>21 nov 2026, 08:14 a. m.</span></div>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-bordered" id="tablaComprobante">
+                <thead><tr><th class="px-1 px-md-2">Código</th><th class="px-1 px-md-2">Asignatura</th><th class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">Sec.</th><th class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">Días</th><th class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">Hora</th><th class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">Aula</th><th class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">Docente</th><th class="px-1 px-md-2">UV</th></tr></thead>
+                <tbody>
+                  <tr><td class="px-1 px-md-2">IS-410</td><td class="px-1 px-md-2">Programación Orientada a Objetos<div class="d-md-none d-print-none small text-suave">Sec. 0900 · LuMaMiJu · 09:00–10:00 · B2-301 · Ing. Roberto Castillo</div></td><td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">0900</td><td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">LuMaMiJu</td><td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">09:00–10:00</td><td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">B2-301</td><td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">Ing. Roberto Castillo</td><td class="px-1 px-md-2">4</td></tr>
+                  <tr><td class="px-1 px-md-2">MM-211</td><td class="px-1 px-md-2">Vectores y Matrices<div class="d-md-none d-print-none small text-suave">Sec. 1300 · MaJu · 13:00–14:30 · F1-204 · Lic. Jorge Andino</div></td><td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">1300</td><td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">MaJu</td><td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">13:00–14:30</td><td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">F1-204</td><td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">Lic. Jorge Andino</td><td class="px-1 px-md-2">3</td></tr>
+                  <tr><td class="px-1 px-md-2">SC-101</td><td class="px-1 px-md-2">Sociología<div class="d-md-none d-print-none small text-suave">Sec. 0700 · LuMaMiJu · 07:00–08:00 · C2-110 · Lic. Karla Medina</div></td><td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">0700</td><td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">LuMaMiJu</td><td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">07:00–08:00</td><td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">C2-110</td><td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">Lic. Karla Medina</td><td class="px-1 px-md-2">4</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="d-flex justify-content-end p-3 fw-bold" id="totalComprobante">Total de unidades valorativas: 11
+            </div>
+          </div>
+        </article>
+      </main>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

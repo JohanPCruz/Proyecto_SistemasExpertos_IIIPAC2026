@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Estudiantes · Matrícula UNAH</title>
+  <link rel="icon" href="../assets/logo.svg">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../css/estilos.css" rel="stylesheet">
+</head>
+<body>
+  <div class="shell">
+    <!-- Menú lateral -->
+    <aside class="sidebar offcanvas-lg offcanvas-start" id="menu" tabindex="-1" aria-label="Menú principal">
+      <div class="marca d-flex align-items-center gap-2">
+        <img src="../assets/logo.svg" width="40" height="40" alt="">
+        <div class="lh-sm"><div class="fw-bold text-white font-titulo">UNAH</div><div class="small texto-oro">Matrícula en línea</div></div>
+      </div>
+      <div class="menu">
+        <div class="menu-titulo">Administración</div>
+        <nav class="nav flex-column gap-1">
+          <a class="nav-link" href="panel.html"><i class="bi bi-speedometer2"></i>Panel</a>
+          <a class="nav-link" href="asignaturas.html"><i class="bi bi-book"></i>Asignaturas</a>
+          <a class="nav-link" href="secciones.html"><i class="bi bi-grid-1x2"></i>Secciones</a>
+          <a class="nav-link" href="periodo.html"><i class="bi bi-calendar-range"></i>Período</a>
+          <a class="nav-link active" aria-current="page" href="estudiantes.html"><i class="bi bi-people"></i>Estudiantes</a>
+          <a class="nav-link" href="reportes.html"><i class="bi bi-bar-chart-line"></i>Reportes</a>
+        </nav>
+      </div>
+      <div class="pie"><div class="text-white fw-semibold">III PAC 2026</div><span class="estado estado-ok mt-2">Matrícula abierta</span></div>
+    </aside>
+
+    <div class="contenido">
+      <!-- Barra superior -->
+      <header class="topbar">
+        <button type="button" class="btn btn-light d-lg-none py-2" data-bs-toggle="offcanvas" data-bs-target="#menu" aria-label="Abrir menú"><i class="bi bi-list fs-5"></i></button>
+        <div class="d-none d-md-block fw-semibold text-unah font-titulo">Sistema de Matrícula Universitaria</div>
+        <span class="periodo-chip">III PAC 2026</span>
+        <div class="dropdown ms-auto">
+          <button type="button" class="btn d-flex align-items-center gap-2 p-1" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menú de usuario">
+            <span class="avatar"><i class="bi bi-shield-lock"></i></span><span class="d-none d-sm-block small fw-semibold">Administrador</span><i class="bi bi-chevron-down small"></i>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end"><li><a class="dropdown-item text-danger" href="../index.html">Cerrar sesión</a></li></ul>
+        </div>
+      </header>
+
+      <main class="pantalla mw-100"> 
+        <div class="encabezado"><div><div class="migas">Administración académica</div><h1>Estudiantes y matrículas</h1><p class="text-suave mb-0 mt-1">Consulta el estado de matrícula de cada estudiante.</p></div></div>
+        <section class="tarjeta">
+          <div class="tarjeta-cuerpo"><input type="search" class="form-control buscador" id="buscarEstudiante" placeholder="Buscar por cuenta o nombre" aria-label="Buscar estudiante"></div>
+          <div class="table-responsive">
+            <table class="table table-unah" id="tablaEstudiantes">
+              <thead><tr><th class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">Cuenta</th><th class="px-1 px-md-2">Estudiante</th><th class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">Carrera</th><th class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">UV</th><th class="px-1 px-md-2">Matrícula</th><th class="px-1 px-md-2"><span class="visually-hidden">Acciones</span></th></tr></thead>
+              <tbody>
+                <tr><td class="mono d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">20231000123</td><td class="px-1 px-md-2">María José Ramírez Flores<div class="d-xl-none d-print-none small text-suave">20231000123 · Ingeniería en Sistemas · 11 UV</div></td><td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">Ingeniería en Sistemas</td><td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">11</td><td class="px-1 px-md-2"><span class="estado estado-ok">Confirmada</span></td><td class="px-1 px-md-2"><button type="button" class="btn btn-light py-2" data-bs-toggle="modal" data-bs-target="#modalEstudiante">Ver</button></td></tr>
+                <tr><td class="mono d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">20221002456</td><td class="px-1 px-md-2">Kevin Alexander Mejía Cruz<div class="d-xl-none d-print-none small text-suave">20221002456 · Ingeniería en Sistemas · 17 UV</div></td><td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">Ingeniería en Sistemas</td><td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">17</td><td class="px-1 px-md-2"><span class="estado estado-ok">Confirmada</span></td><td class="px-1 px-md-2"><button type="button" class="btn btn-light py-2" data-bs-toggle="modal" data-bs-target="#modalEstudiante">Ver</button></td></tr>
+                <tr><td class="mono d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">20211000890</td><td class="px-1 px-md-2">José Manuel Reyes Ordóñez<div class="d-xl-none d-print-none small text-suave">20211000890 · Ingeniería Industrial · 0 UV</div></td><td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">Ingeniería Industrial</td><td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">0</td><td class="px-1 px-md-2"><span class="estado estado-neutro">Sin matrícula</span></td><td class="px-1 px-md-2"><button type="button" class="btn btn-light py-2" data-bs-toggle="modal" data-bs-target="#modalEstudiante">Ver</button></td></tr>
+                <tr><td class="mono d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">20231005012</td><td class="px-1 px-md-2">Andrea Gabriela Zúniga Vásquez<div class="d-xl-none d-print-none small text-suave">20231005012 · Ingeniería en Sistemas · 12 UV</div></td><td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">Ingeniería en Sistemas</td><td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">12</td><td class="px-1 px-md-2"><span class="estado estado-aviso">Modificada</span></td><td class="px-1 px-md-2"><button type="button" class="btn btn-light py-2" data-bs-toggle="modal" data-bs-target="#modalEstudiante">Ver</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modalEstudiante" tabindex="-1" aria-labelledby="tituloEstudiante" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header bg-unah text-white"><h2 class="modal-title h5" id="tituloEstudiante">Detalle de matrícula</h2><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+      <div class="modal-body" id="detalleEstudiante">
+        <p class="mb-2"><strong>María José Ramírez Flores</strong><br><span class="mono small">20231000123</span></p>
+        <ul class="list-group"><li class="list-group-item">IS-410 · 0900 · 4 UV</li><li class="list-group-item">MM-211 · 1300 · 3 UV</li><li class="list-group-item">SC-101 · 0700 · 4 UV</li></ul>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-light py-2" data-bs-dismiss="modal">Cerrar</button></div>
+    </div></div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
