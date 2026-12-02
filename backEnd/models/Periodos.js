@@ -26,6 +26,11 @@ const periodoSchema = new mongoose.Schema({
         type: Date,
         required: true
     },
+    maxCreditos: {
+        type: Number,
+        default: 18,
+        min: 1
+    },
     estado: {
         type: String,
         enum: ['abierto', 'cerrado'],

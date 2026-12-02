@@ -30,8 +30,10 @@ const usuarioSchema = new mongoose.Schema({
     },
     carreraId: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: 'Career',
-        required: true
+        ref: 'Carrera',
+        required: function () {
+            return this.rol === 'estudiante';
+        }
     },
     rol: {
         type: String,
@@ -41,6 +43,17 @@ const usuarioSchema = new mongoose.Schema({
     activo: {
         type: Boolean,
         default: true
+    },
+    telefono: {
+        type: String,
+        default: '',
+        trim: true
+    },
+    correoPersonal: {
+        type: String,
+        default: '',
+        lowercase: true,
+        trim: true
     },
     asignaturasAprobadas: [{
         type: mongoose.Schema.Types.ObjectId,

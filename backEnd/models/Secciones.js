@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 
-const seccionSchema = new mongoose.Schema({
+const horarioSchema = new mongoose.Schema({
     dia: {
         type: String,
         required: true,
@@ -18,7 +18,7 @@ const seccionSchema = new mongoose.Schema({
     }
 }, { _id: false });
 
-const sectionSchema = new mongoose.Schema({
+const seccionSchema = new mongoose.Schema({
     asignaturaId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Asignaturas',
@@ -40,7 +40,7 @@ const sectionSchema = new mongoose.Schema({
         trim: true
     },
     horario: {
-        type: [scheduleSchema],
+        type: [horarioSchema],
         required: true
     },
     aula: {

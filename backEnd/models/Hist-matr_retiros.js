@@ -8,7 +8,7 @@ const historialmatriculaSchema = new mongoose.Schema({
     },
     estudianteId: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: 'usuarios',
+        ref: 'Usuarios',
         required: true
     },
     seccionId: {
@@ -27,7 +27,7 @@ const historialmatriculaSchema = new mongoose.Schema({
     },
     realizadoPor: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: 'usuarios',
+        ref: 'Usuarios',
         required: true
     }
 }, {

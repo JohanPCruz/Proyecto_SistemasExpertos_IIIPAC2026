@@ -3,13 +3,13 @@ const mongoose = require('mongoose');
 const matriculaSchema = new mongoose.Schema({
     codigoMatricula: {
         type: String,
-        required: true,
         unique: true,
+        sparse: true,
         trim: true
     },
     estudianteId: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: 'usuarios',
+        ref: 'Usuarios',
         required: true
     },
     periodoId: {
@@ -21,18 +21,26 @@ const matriculaSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Secciones'
     }],
+    seccionesSeleccionadas: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Secciones'
+    }],
+    seccionesRetiradas: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Secciones'
+    }],
     totalCreditos: {
         type: Number,
         default: 0
     },
     estado: {
         type: String,
-        enum: ['confirmada', 'cancelada'],
+        enum: ['provisional', 'confirmada', 'modificada', 'cancelada'],
         default: 'confirmada'
     },
     fechaConfirmacion: {
         type: Date,
-        default: Date.now
+        default: null
     }
 }, {
     timestamps: true
@@ -40,4 +48,4 @@ const matriculaSchema = new mongoose.Schema({
 
 matriculaSchema.index({ estudianteId: 1, periodoId: 1 }, { unique: true });
 
-module.exports = mongoose.model('Matriculas', codigoMatriculaSchema);
+module.exports = mongoose.model('Matriculas', matriculaSchema);
