@@ -40,9 +40,10 @@ const poblarMatricula = (consulta) => {
 };
 
 const incluyeId = (listaIds = [], idBuscado) => {
+    const buscado = idBuscado && idBuscado._id ? idBuscado._id : idBuscado;
     for (let item of listaIds) {
         const valor = item && item._id ? item._id : item;
-        if (String(valor) === String(idBuscado)) {
+        if (String(valor) === String(buscado)) {
             return true;
         }
     }
@@ -108,10 +109,24 @@ const calcularResumenReglas = (estudiante, periodo, seccionesMatriculadas = [], 
     };
 };
 
+const validarVentanaMatricula = (periodo) => {
+    const ahora = new Date();
+    const inicio = new Date(periodo.inicioMatricula);
+    inicio.setHours(0, 0, 0, 0);
+    if (ahora < inicio) {
+        throw crearError('La matrícula de este período aún no ha iniciado', 409);
+    }
+    if (ahora > finDeDia(periodo.finMatricula)) {
+        throw crearError('El plazo de matrícula de este período ya cerró', 409);
+    }
+};
+
 const validarSeccionParaEstudiante = (seccion, estudiante, periodo, seccionesVigentes) => {
     if (!periodo || periodo.estado !== 'abierto') {
         throw crearError('El período de matrícula no está abierto', 409);
     }
+
+    validarVentanaMatricula(periodo);    
 
     if (!seccion || seccion.activa === false) {
         throw crearError('La sección seleccionada no está activa', 409);

@@ -77,7 +77,7 @@
               <h2 class="tarjeta-titulo mb-3">Cambiar contraseña</h2>
               <div class="row g-3">
                 <div class="col-md-4"><label class="form-label small fw-semibold" for="passActual">Actual</label><input type="password" class="form-control" id="passActual" autocomplete="current-password" required></div>
-                <div class="col-md-4"><label class="form-label small fw-semibold" for="passNueva">Nueva</label><input type="password" class="form-control" id="passNueva" autocomplete="new-password" minlength="8" required></div>
+                <div class="col-md-4"><label class="form-label small fw-semibold" for="passNueva">Nueva</label><input type="password" class="form-control" id="passNueva" autocomplete="new-password" minlength="8" pattern="(?=.*[A-Z])(?=.*\d).{8,}" title="Mínimo 8 caracteres, una mayúscula y un número" required></div>
                 <div class="col-md-4"><label class="form-label small fw-semibold" for="passConfirmar">Confirmar</label><input type="password" class="form-control" id="passConfirmar" autocomplete="new-password" minlength="8" required></div>
               </div>
               <div class="text-end mt-3"><button class="btn btn-outline-unah py-2" type="submit">Actualizar contraseña</button></div>

@@ -5,6 +5,7 @@ let idGlobal = null;
 let idSecundarioGlobal = null;
 let estadoGlobal = null;
 let isEdit = false;
+const turnosBusqueda = { obtenerAsignaturasAdmin: 0, obtenerSeccionesAdmin: 0, obtenerEstudiantesAdmin: 0 };
 
 // =========================================================
 // Módulo de sesión y comunicación con la API
@@ -50,6 +51,15 @@ async function peticionApi(endpoint, metodo = 'GET', body = null) {
 
     const response = await fetch(`${API_URL}${endpoint}`, opciones);
     const data = await response.json();
+
+    const mensajesSesion = ['Sesión no iniciada', 'Usuario no válido o inactivo', 'Sesión inválida'];
+    if (response.status === 401 && usuario && mensajesSesion.includes(data.message)) {
+        cerrarSesion();
+        const ruta = window.location.pathname.replace(/\\/g, '/');
+        const enCarpeta = ruta.includes('/estudiante/') || ruta.includes('/admin/');
+        window.location.href = enCarpeta ? '../index.html' : 'index.html';
+    }
+
     return { ok: response.ok, status: response.status, ...data };
 }
 
@@ -66,9 +76,157 @@ function mostrarAlerta(contenedorId, mensaje, tipo = 'error') {
     contenedor.innerHTML = `
         <div class="aviso-regla ${tipo} mb-3 mt-2">
             <i class="bi ${icono}"></i>
-            <div>${mensaje}</div>
+            <div>${esc(mensaje)}</div>
         </div>
     `;
+}
+
+function esc(valor) {
+    if (valor === null || valor === undefined) return '';
+    return String(valor)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function notificar(mensaje, tipo = 'error') {
+    let zona = document.getElementById('zonaAvisos');
+    if (!zona) {
+        zona = document.createElement('div');
+        zona.id = 'zonaAvisos';
+        zona.className = 'toast-container position-fixed top-0 end-0 p-3';
+        zona.style.zIndex = '1090';
+        document.body.appendChild(zona);
+    }
+
+    const color = tipo === 'ok' ? 'text-bg-success' : 'text-bg-danger';
+    const icono = tipo === 'ok' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill';
+    const aviso = document.createElement('div');
+    aviso.className = `toast align-items-center border-0 ${color}`;
+    aviso.setAttribute('role', tipo === 'ok' ? 'status' : 'alert');
+    aviso.setAttribute('aria-live', 'assertive');
+    aviso.innerHTML = `
+        <div class="d-flex">
+            <div class="toast-body"><i class="bi ${icono} me-2"></i>${esc(mensaje)}</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Cerrar"></button>
+        </div>
+    `;
+    zona.appendChild(aviso);
+
+    if (window.bootstrap) {
+        const toast = new window.bootstrap.Toast(aviso, { delay: 6000 });
+        aviso.addEventListener('hidden.bs.toast', () => aviso.remove());
+        toast.show();
+    } else {
+        aviso.classList.add('show');
+        setTimeout(() => aviso.remove(), 6000);
+    }
+}
+
+function mostrarFalloCarga(funcionReintentar, mensaje = 'No se pudo conectar con el servidor. Verifica tu conexión e inténtalo de nuevo.') {
+    const pantalla = document.querySelector('main.pantalla') || document.querySelector('.acceso-card') || document.querySelector('main');
+    if (!pantalla) return;
+
+    let banner = document.getElementById('falloCarga');
+    if (!banner) {
+        banner = document.createElement('div');
+        banner.id = 'falloCarga';
+        banner.setAttribute('role', 'alert');
+        pantalla.prepend(banner);
+    }
+
+    banner.className = 'alert alert-danger d-flex flex-wrap align-items-center gap-2 mb-3';
+    banner.innerHTML = `
+        <i class="bi bi-wifi-off fs-5"></i>
+        <div class="flex-grow-1">${esc(mensaje)}</div>
+        <button type="button" class="btn btn-danger py-2"><i class="bi bi-arrow-clockwise me-1"></i>Reintentar</button>
+    `;
+
+    banner.querySelector('button').addEventListener('click', async () => {
+        banner.remove();
+        if (typeof funcionReintentar === 'function') {
+            await funcionReintentar();
+        }
+    });
+
+    // No dejar datos de ejemplo ni "Cargando…" en pantalla cuando falla
+    for (let celda of document.querySelectorAll('[data-cargando]')) {
+        celda.textContent = 'No se pudo cargar la información.';
+    }
+}
+
+function limpiarDatosDeEjemplo() {
+    const ruta = window.location.pathname.replace(/\\/g, '/');
+    if (!ruta.includes('/estudiante/') && !ruta.includes('/admin/')) return;
+
+    const usuario = obtenerUsuarioLocal();
+    const nombreTopbar = document.querySelector('.topbar .dropdown button span.d-none');
+    if (nombreTopbar) nombreTopbar.textContent = usuario ? `${usuario.nombre} ${usuario.apellido}` : '';
+    const avatarTopbar = document.querySelector('.topbar .avatar');
+    if (avatarTopbar && usuario && usuario.rol === 'estudiante') {
+        avatarTopbar.textContent = obtenerIniciales(usuario.nombre, usuario.apellido);
+    }
+
+    const textoCargando = (colspan) =>
+        `<tr><td colspan="${colspan}" class="text-center text-suave py-4" data-cargando>Cargando…</td></tr>`;
+
+    for (let tabla of document.querySelectorAll('main table')) {
+        const tbody = tabla.querySelector('tbody');
+        if (!tbody) continue;
+        const columnas = tabla.querySelectorAll('thead th').length || 1;
+        tbody.innerHTML = textoCargando(columnas);
+    }
+
+    for (let lista of document.querySelectorAll('#listaHorario, #listaMovimientos')) {
+        lista.innerHTML = '<li class="list-group-item px-0 text-suave" data-cargando>Cargando…</li>';
+    }
+
+    for (let valor of document.querySelectorAll('main .kpi .valor')) valor.textContent = '—';
+    for (let sub of document.querySelectorAll('main .kpi .small')) sub.textContent = '';
+    for (let dato of document.querySelectorAll('main .cmp-dato span, main dl.row dd')) dato.textContent = '—';
+    for (let dato of document.querySelectorAll('main .resumen-fijo .d-flex.justify-content-between strong')) dato.textContent = '—';
+
+    const totales = document.querySelectorAll('#totalMatricula, #totalComprobante');
+    for (let total of totales) total.textContent = '';
+
+    const codigoComprobante = document.querySelector('.cmp-cuerpo .mono.small');
+    if (codigoComprobante) codigoComprobante.textContent = '';
+
+    // Confirmar matrícula: datos del estudiante, total de UV y fecha límite de ejemplo
+    if (ruta.endsWith('/confirmar.html')) {
+        for (let dato of document.querySelectorAll('main .tarjeta-cuerpo strong')) dato.textContent = '—';
+    }
+    for (let dato of document.querySelectorAll('#formConfirmar .display-5, #formConfirmar .aviso-regla.warn strong')) {
+        dato.textContent = '—';
+    }
+
+    // Perfil: tarjeta y campos se llenan solo con la respuesta de la API
+    for (let dato of document.querySelectorAll('.avatar-lg, .avatar-lg + h2, .avatar-lg + h2 + .small')) dato.textContent = '';
+    for (let campo of document.querySelectorAll('#formPerfil input')) campo.value = '';
+
+    // Selección: reglas y aviso de pendientes del panel no deben mostrarse antes de validar con el servidor
+    const reglas = document.getElementById('reglas');
+    if (reglas) reglas.innerHTML = '';
+    const btnContinuar = document.querySelector('.resumen-fijo a[href="confirmar.html"]');
+    if (btnContinuar) btnContinuar.classList.add('disabled');
+    const avisoPendiente = document.querySelector('main .aviso-regla.warn');
+    if (avisoPendiente && ruta.endsWith('/panel.html')) avisoPendiente.style.display = 'none';
+    if (ruta.endsWith('/estudiante/panel.html')) {
+        const migas = document.querySelector('.encabezado .migas');
+        if (migas) migas.textContent = '';
+        document.querySelectorAll('.paso').forEach((paso, i) => {
+            paso.classList.remove('hecho', 'actual');
+            const num = paso.querySelector('.num');
+            if (num) num.textContent = String(i + 1);
+        });
+    }
+
+    for (let contenedor of document.querySelectorAll('#reporteDemanda, #reporteCarreras, #ocupacion')) {
+        const titulo = contenedor.querySelector('h2');
+        contenedor.innerHTML = `${titulo ? titulo.outerHTML : ''}<p class="text-suave small mb-0" data-cargando>Cargando…</p>`;
+    }
 }
 
 function formatearFechaCorta(fechaIso) {
@@ -188,10 +346,34 @@ async function inicializarLayoutPrivado() {
 // Login y Registro
 // =========================================================
 
+async function cargarDatosPortadaLogin() {
+    const datos = document.querySelectorAll('.acceso-hero .hero-dato .fs-4');
+    if (datos.length < 3) return;
+
+    try {
+        const res = await peticionApi('/periods/active');
+        if (res.success && res.data) {
+            const p = res.data;
+            const cierre = new Date(p.finMatricula);
+            datos[0].textContent = p.nombre;
+            datos[1].textContent = isNaN(cierre.getTime())
+                ? '—'
+                : cierre.toLocaleDateString('es-HN', { day: 'numeric', month: 'short', timeZone: 'UTC' }).replace('.', '');
+            datos[2].textContent = `${p.maxCreditos || 18} UV`;
+        }
+    } catch (error) {
+        console.error(error);
+    }
+}
+
 function inicializarLogin() {
     const formEst = document.getElementById('formLoginEstudiante');
     const formAdm = document.getElementById('formLoginAdmin');
     const formRec = document.getElementById('formRecuperar');
+
+    if (formEst || formAdm) {
+        cargarDatosPortadaLogin();
+    }
 
     if (formEst) {
         formEst.addEventListener('submit', async (e) => {
@@ -260,23 +442,35 @@ function inicializarLogin() {
     }
 }
 
+async function cargarCarrerasRegistro() {
+    const selectCarrera = document.getElementById('carrera');
+    if (!selectCarrera) return;
+
+    try {
+        const data = await peticionApi('/careers');
+        if (data.success === true) {
+            selectCarrera.innerHTML = '<option value="">Selecciona…</option>';
+            for (let carrera of data.data) {
+                selectCarrera.innerHTML += `<option value="${carrera._id}">${esc(carrera.nombre)}</option>`;
+            }
+        } else {
+            mostrarFalloCarga(cargarCarrerasRegistro, data.message || 'No se pudieron cargar las carreras.');
+        }
+    } catch (error) {
+        console.error(error);
+        selectCarrera.innerHTML = '<option value="">No se pudieron cargar las carreras</option>';
+        mostrarFalloCarga(cargarCarrerasRegistro, 'No se pudieron cargar las carreras desde el servidor.');
+    }
+}
+
 async function inicializarRegistro() {
     const formRegistro = document.getElementById('formRegistro');
     if (!formRegistro) return;
 
+    // Las opciones de ejemplo del HTML no tienen id real; se reemplazan por las de la API
     const selectCarrera = document.getElementById('carrera');
-    try {
-        const data = await peticionApi('/careers');
-        if (data.success === true && selectCarrera) {
-            selectCarrera.innerHTML = '<option value="">Selecciona…</option>';
-            for (let carrera of data.data) {
-                selectCarrera.innerHTML += `<option value="${carrera._id}">${carrera.nombre}</option>`;
-            }
-        }
-    } catch (error) {
-        console.error(error);
-        mostrarAlerta('registroError', 'No se pudieron cargar las carreras desde el servidor.');
-    }
+    if (selectCarrera) selectCarrera.innerHTML = '<option value="">Cargando carreras…</option>';
+    cargarCarrerasRegistro();
 
     formRegistro.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -339,11 +533,13 @@ function renderizarHorarioSemanal(seccionesConfirmadas = [], seccionesSelecciona
         if (todas.length === 0) {
             listaMovil.innerHTML = '<li class="list-group-item px-0 text-suave">No tienes asignaturas registradas aún.</li>';
         } else {
-            for (let item of todas) {
+            const ordenadas = [...todas].sort((a, b) =>
+                String(a.seccion.horario?.[0]?.horaInicio || '').localeCompare(String(b.seccion.horario?.[0]?.horaInicio || '')));
+            for (let item of ordenadas) {
                 const sec = item.seccion;
                 const cod = sec.asignaturaId ? sec.asignaturaId.codigo : '';
                 const badge = item.tipo === 'seleccion' ? ' · <span class="estado estado-aviso">En selección</span>' : '';
-                listaMovil.innerHTML += `<li class="list-group-item px-0"><strong>${sec.horario[0]?.horaInicio || ''}</strong> · ${cod} · ${formatearHorarioTexto(sec.horario)} · ${sec.aula}${badge}</li>`;
+                listaMovil.innerHTML += `<li class="list-group-item px-0"><strong>${esc(sec.horario[0]?.horaInicio || '')}</strong> · ${esc(cod)} · ${esc(formatearHorarioTexto(sec.horario))} · ${esc(sec.aula)}${badge}</li>`;
             }
         }
     }
@@ -373,7 +569,7 @@ function renderizarHorarioSemanal(seccionesConfirmadas = [], seccionesSelecciona
         }
 
         for (let hora of horasUnicas) {
-            let fila = `<tr><th>${hora}</th>`;
+            let fila = `<tr><th>${esc(hora)}</th>`;
             for (let dia of diasOrden) {
                 let celda = '<td></td>';
                 for (let item of todas) {
@@ -385,7 +581,7 @@ function renderizarHorarioSemanal(seccionesConfirmadas = [], seccionesSelecciona
                         if (codigosConflicto.includes(sec.codigoSeccion)) {
                             claseCss = 'clase choque';
                         }
-                        celda = `<td class="${claseCss}">${cod}<small>${sec.aula}</small></td>`;
+                        celda = `<td class="${claseCss}">${esc(cod)}<small>${esc(sec.aula)}</small></td>`;
                     }
                 }
                 fila += celda;
@@ -410,7 +606,7 @@ async function cargarPanelEstudiante() {
 
     try {
         const res = await peticionApi('/enrollments/me');
-        if (!res.success) return;
+        if (!res.success) { mostrarFalloCarga(cargarPanelEstudiante, res.message || 'No se pudo obtener la información.'); return; }
 
         const { periodo, matricula, reglas } = res.data;
         const carreraNombre = usuario.carreraId ? usuario.carreraId.nombre : 'Estudiante';
@@ -464,10 +660,31 @@ async function cargarPanelEstudiante() {
             dds[2].textContent = formatearFechaCorta(periodo.fechaInicio);
             dds[3].textContent = formatearFechaCorta(periodo.limiteRetiro);
         }
+         
+        const pasos = document.querySelectorAll('.paso');
+        if (pasos.length === 3) {
+            let pasoActual = 0;
+            if (seleccionadas.length > 0) pasoActual = 1;
+            else if (matricula && matricula.codigoMatricula && confirmadas.length > 0) pasoActual = 3;
+
+            pasos.forEach((paso, i) => {
+                const num = paso.querySelector('.num');
+                paso.classList.remove('hecho', 'actual');
+                if (i < pasoActual) {
+                    paso.classList.add('hecho');
+                    num.innerHTML = '<i class="bi bi-check-lg"></i>';
+                } else {
+                    if (i === pasoActual) paso.classList.add('actual');
+                    num.textContent = String(i + 1);
+                }
+            });
+        }
 
         renderizarHorarioSemanal(confirmadas, [], []);
     } catch (error) {
         console.error(error);
+        mostrarFalloCarga(cargarPanelEstudiante);
+
     }
 }
 
@@ -481,7 +698,7 @@ async function cargarOfertaAcademica() {
         if (resCarreras.success && selectDepto && selectDepto.dataset.cargado !== '1') {
             selectDepto.innerHTML = '<option value="">Todos</option>';
             for (let c of resCarreras.data) {
-                selectDepto.innerHTML += `<option value="${c._id}">${c.nombre}</option>`;
+                selectDepto.innerHTML += `<option value="${c._id}">${esc(c.nombre)}</option>`;
             }
             selectDepto.dataset.cargado = '1';
         }
@@ -505,7 +722,7 @@ async function cargarOfertaAcademica() {
         ]);
 
         if (!resSec.success) {
-            contenedor.innerHTML = `<div class="aviso-regla error">${resSec.message || 'Error al consultar la oferta'}</div>`;
+            contenedor.innerHTML = `<div class="aviso-regla error">${esc(resSec.message || 'Error al consultar la oferta')}</div>`;
             return;
         }
 
@@ -587,10 +804,10 @@ async function cargarOfertaAcademica() {
 
                 filasHtml += `
                     <div class="seccion-row">
-                        <div><div class="small text-suave">Sección</div><div class="sec">${sec.codigoSeccion}</div></div>
-                        <div><div class="small text-suave">Docente</div>${sec.docente}</div>
-                        <div><div class="small text-suave">Horario</div>${formatearHorarioTexto(sec.horario)}</div>
-                        <div><div class="small text-suave">Aula</div>${sec.aula}</div>
+                        <div><div class="small text-suave">Sección</div><div class="sec">${esc(sec.codigoSeccion)}</div></div>
+                        <div><div class="small text-suave">Docente</div>${esc(sec.docente)}</div>
+                        <div><div class="small text-suave">Horario</div>${esc(formatearHorarioTexto(sec.horario))}</div>
+                        <div><div class="small text-suave">Aula</div>${esc(sec.aula)}</div>
                         ${textoCupo}
                         ${botonHtml}
                     </div>
@@ -602,8 +819,8 @@ async function cargarOfertaAcademica() {
                     <div class="asig-head">
                         <div class="uv"><strong>${asig.creditos}</strong><small>UV</small></div>
                         <div>
-                            <span class="codigo-asig">${asig.codigo}</span> <strong>${asig.nombre}</strong> ${badgeEstado}
-                            <div class="small text-suave mt-1">${carreraAsig} · ${textoReq}</div>
+                            <span class="codigo-asig">${esc(asig.codigo)}</span> <strong>${esc(asig.nombre)}</strong> ${badgeEstado}
+                            <div class="small text-suave mt-1">${esc(carreraAsig)} · ${esc(textoReq)}</div>
                         </div>
                     </div>
                     ${filasHtml}
@@ -612,7 +829,8 @@ async function cargarOfertaAcademica() {
         }
     } catch (error) {
         console.error(error);
-        contenedor.innerHTML = '<div class="aviso-regla error">Fallo de comunicación con el servidor. Intenta nuevamente.</div>';
+        contenedor.innerHTML = '<div class="tarjeta tarjeta-cuerpo text-center text-suave">No se pudo cargar la oferta académica.</div>';
+        mostrarFalloCarga(cargarOfertaAcademica);
     }
 }
 
@@ -622,11 +840,11 @@ async function agregarSeccionOferta(seccionId) {
         if (res.success === true) {
             window.location.href = 'seleccion.html';
         } else {
-            alert(res.message || 'No se pudo agregar la sección');
+            notificar(res.message || 'No se pudo agregar la sección');
         }
     } catch (error) {
         console.error(error);
-        alert('Error de comunicación con el servidor.');
+        notificar('Error de comunicación con el servidor.');
     }
 }
 
@@ -639,7 +857,7 @@ async function cargarSeleccionProvisional() {
 
     try {
         const res = await peticionApi('/enrollments/me');
-        if (!res.success) return;
+        if (!res.success) { mostrarFalloCarga(cargarSeleccionProvisional, res.message || 'No se pudo obtener la información.'); return; }
 
         const { matricula, reglas } = res.data;
         const confirmadas = matricula && matricula.secciones ? matricula.secciones : [];
@@ -653,19 +871,19 @@ async function cargarSeleccionProvisional() {
                 const horarioTxt = formatearHorarioTexto(sec.horario);
                 tbody.innerHTML += `
                     <tr>
-                        <td class="px-1 px-md-2"><span class="codigo-asig">${asig.codigo || ''}</span></td>
+                        <td class="px-1 px-md-2"><span class="codigo-asig">${esc(asig.codigo)}</span></td>
                         <td class="px-1 px-md-2">
-                            ${asig.nombre || ''}
-                            <div class="small text-suave">${sec.docente}</div>
-                            <div class="d-xl-none d-print-none small text-suave">Sec. ${sec.codigoSeccion} · ${horarioTxt} · ${sec.aula} · ${asig.creditos} UV</div>
+                            ${esc(asig.nombre)}
+                            <div class="small text-suave">${esc(sec.docente)}</div>
+                            <div class="d-xl-none d-print-none small text-suave">Sec. ${esc(sec.codigoSeccion)} · ${esc(horarioTxt)} · ${esc(sec.aula)} · ${asig.creditos} UV</div>
                         </td>
-                        <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${sec.codigoSeccion}</td>
-                        <td class="text-nowrap d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${horarioTxt}</td>
-                        <td class="text-nowrap d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${sec.aula}</td>
+                        <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${esc(sec.codigoSeccion)}</td>
+                        <td class="text-nowrap d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${esc(horarioTxt)}</td>
+                        <td class="text-nowrap d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${esc(sec.aula)}</td>
                         <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${asig.creditos || 0}</td>
                         <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2"><span class="estado estado-ok">Válida</span></td>
                         <td class="px-1 px-md-2">
-                            <button type="button" class="btn btn-light text-danger py-2" data-bs-toggle="modal" data-bs-target="#modalQuitar" onclick="prepararQuitarSeleccion('${sec._id}')">
+                            <button type="button" class="btn btn-light text-danger py-2" data-bs-toggle="modal" data-bs-target="#modalQuitar" aria-label="Quitar ${esc(asig.codigo)}" onclick="prepararQuitarSeleccion('${sec._id}')">
                                 <i class="bi bi-trash3"></i>
                             </button>
                         </td>
@@ -724,6 +942,8 @@ async function cargarSeleccionProvisional() {
         }
     } catch (error) {
         console.error(error);
+        mostrarFalloCarga(cargarSeleccionProvisional);
+
     }
 }
 
@@ -739,10 +959,12 @@ async function confirmarQuitarSeleccion() {
         if (res.success === true) {
             cargarSeleccionProvisional();
         } else {
-            alert(res.message || 'No se pudo quitar la asignatura');
+            notificar(res.message || 'No se pudo quitar la asignatura');
         }
     } catch (error) {
         console.error(error);
+        cerrarModalBootstrap('modalQuitar');
+        notificar('Error de comunicación con el servidor. Inténtalo de nuevo.');
     }
 }
 
@@ -757,7 +979,7 @@ async function cargarConfirmacionMatricula() {
 
     try {
         const res = await peticionApi('/enrollments/me');
-        if (!res.success) return;
+        if (!res.success) { mostrarFalloCarga(cargarConfirmacionMatricula, res.message || 'No se pudo obtener la información.'); return; }
 
         const { periodo, matricula, reglas } = res.data;
         const datosCabecera = document.querySelectorAll('.pantalla .tarjeta-cuerpo strong');
@@ -776,11 +998,11 @@ async function cargarConfirmacionMatricula() {
                 const horarioTxt = formatearHorarioTexto(sec.horario);
                 tbody.innerHTML += `
                     <tr>
-                        <td class="px-1 px-md-2"><span class="codigo-asig">${asig.codigo || ''}</span></td>
-                        <td class="px-1 px-md-2">${asig.nombre || ''}<div class="d-xl-none d-print-none small text-suave">Sec. ${sec.codigoSeccion} · ${horarioTxt} · ${sec.aula}</div></td>
-                        <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${sec.codigoSeccion}</td>
-                        <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${horarioTxt}</td>
-                        <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${sec.aula}</td>
+                        <td class="px-1 px-md-2"><span class="codigo-asig">${esc(asig.codigo)}</span></td>
+                        <td class="px-1 px-md-2">${esc(asig.nombre)}<div class="d-xl-none d-print-none small text-suave">Sec. ${esc(sec.codigoSeccion)} · ${esc(horarioTxt)} · ${esc(sec.aula)}</div></td>
+                        <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${esc(sec.codigoSeccion)}</td>
+                        <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${esc(horarioTxt)}</td>
+                        <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${esc(sec.aula)}</td>
                         <td class="px-1 px-md-2">${asig.creditos || 0}</td>
                     </tr>
                 `;
@@ -824,6 +1046,8 @@ async function cargarConfirmacionMatricula() {
         };
     } catch (error) {
         console.error(error);
+        mostrarFalloCarga(cargarConfirmacionMatricula);
+
     }
 }
 
@@ -836,7 +1060,7 @@ async function cargarMiMatricula() {
 
     try {
         const res = await peticionApi('/enrollments/me');
-        if (!res.success) return;
+        if (!res.success) { mostrarFalloCarga(cargarMiMatricula, res.message || 'No se pudo obtener la información.'); return; }
 
         const { periodo, matricula } = res.data;
         const secciones = matricula && matricula.secciones ? matricula.secciones : [];
@@ -870,15 +1094,15 @@ async function cargarMiMatricula() {
 
                 tbody.innerHTML += `
                     <tr>
-                        <td class="px-1 px-md-2"><span class="codigo-asig">${asig.codigo || ''}</span></td>
+                        <td class="px-1 px-md-2"><span class="codigo-asig">${esc(asig.codigo)}</span></td>
                         <td class="px-1 px-md-2">
-                            ${asig.nombre || ''}
-                            <div class="small text-suave">${sec.docente}</div>
-                            <div class="d-xl-none d-print-none small text-suave">Sec. ${sec.codigoSeccion} · ${horarioTxt} · ${sec.aula} · ${asig.creditos} UV</div>
+                            ${esc(asig.nombre)}
+                            <div class="small text-suave">${esc(sec.docente)}</div>
+                            <div class="d-xl-none d-print-none small text-suave">Sec. ${esc(sec.codigoSeccion)} · ${esc(horarioTxt)} · ${esc(sec.aula)} · ${asig.creditos} UV</div>
                         </td>
-                        <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${sec.codigoSeccion}</td>
-                        <td class="text-nowrap d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${horarioTxt}</td>
-                        <td class="text-nowrap d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${sec.aula}</td>
+                        <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${esc(sec.codigoSeccion)}</td>
+                        <td class="text-nowrap d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${esc(horarioTxt)}</td>
+                        <td class="text-nowrap d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${esc(sec.aula)}</td>
                         <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${asig.creditos || 0}</td>
                         <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2"><span class="estado estado-ok">Matriculada</span></td>
                         <td class="px-1 px-md-2">${btnRetiro}</td>
@@ -893,6 +1117,7 @@ async function cargarMiMatricula() {
         }
     } catch (error) {
         console.error(error);
+        mostrarFalloCarga(cargarMiMatricula);
     }
 }
 
@@ -919,7 +1144,7 @@ async function cargarComprobante() {
         }
 
         const res = await peticionApi(`/enrollments/${resMe.data.matricula._id}/receipt`);
-        if (!res.success) return;
+        if (!res.success) { mostrarFalloCarga(cargarComprobante, res.message || 'No se pudo obtener la información.'); return; }
 
         const m = res.data;
         const est = m.estudianteId || {};
@@ -955,13 +1180,13 @@ async function cargarComprobante() {
 
             tbody.innerHTML += `
                 <tr>
-                    <td class="px-1 px-md-2">${asig.codigo || ''}</td>
-                    <td class="px-1 px-md-2">${asig.nombre || ''}<div class="d-md-none d-print-none small text-suave">Sec. ${sec.codigoSeccion} · ${dias} · ${hora} · ${sec.aula} · ${sec.docente}</div></td>
-                    <td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">${sec.codigoSeccion}</td>
-                    <td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">${dias}</td>
-                    <td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">${hora}</td>
-                    <td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">${sec.aula}</td>
-                    <td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">${sec.docente}</td>
+                    <td class="px-1 px-md-2">${esc(asig.codigo)}</td>
+                    <td class="px-1 px-md-2">${esc(asig.nombre)}<div class="d-md-none d-print-none small text-suave">Sec. ${esc(sec.codigoSeccion)} · ${esc(dias)} · ${esc(hora)} · ${esc(sec.aula)} · ${esc(sec.docente)}</div></td>
+                    <td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">${esc(sec.codigoSeccion)}</td>
+                    <td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">${esc(dias)}</td>
+                    <td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">${esc(hora)}</td>
+                    <td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">${esc(sec.aula)}</td>
+                    <td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">${esc(sec.docente)}</td>
                     <td class="px-1 px-md-2">${asig.creditos || 0}</td>
                 </tr>
             `;
@@ -971,13 +1196,13 @@ async function cargarComprobante() {
             const asig = sec.asignaturaId || {};
             tbody.innerHTML += `
                 <tr class="tachado">
-                    <td class="px-1 px-md-2">${asig.codigo || ''}</td>
-                    <td class="px-1 px-md-2">${asig.nombre || ''} (Retirada)</td>
-                    <td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">${sec.codigoSeccion || ''}</td>
+                    <td class="px-1 px-md-2">${esc(asig.codigo)}</td>
+                    <td class="px-1 px-md-2">${esc(asig.nombre)} (Retirada)</td>
+                    <td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">${esc(sec.codigoSeccion)}</td>
                     <td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">—</td>
                     <td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">—</td>
-                    <td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">${sec.aula || ''}</td>
-                    <td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">${sec.docente || ''}</td>
+                    <td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">${esc(sec.aula)}</td>
+                    <td class="d-none d-md-table-cell d-print-table-cell px-1 px-md-2">${esc(sec.docente)}</td>
                     <td class="px-1 px-md-2">0</td>
                 </tr>
             `;
@@ -989,6 +1214,8 @@ async function cargarComprobante() {
         }
     } catch (error) {
         console.error(error);
+        mostrarFalloCarga(cargarComprobante);
+
     }
 }
 
@@ -1020,8 +1247,8 @@ async function cargarHistorialEstudiante() {
                                 <i class="bi ${esMatricula ? 'bi-plus-lg' : 'bi-dash-lg'}"></i>
                             </span>
                             <strong>${esMatricula ? 'Matrícula' : 'Retiro'}</strong> ·
-                            <span class="codigo-asig">${asig.codigo || ''}</span> ${asig.nombre || ''} (Sec. ${sec.codigoSeccion || ''})
-                            <div class="small text-suave">${formatearFechaHora(mov.createdAt)} · Motivo: ${mov.motivo || '—'} · Por: ${autor}</div>
+                            <span class="codigo-asig">${esc(asig.codigo)}</span> ${esc(asig.nombre)} (Sec. ${esc(sec.codigoSeccion)})
+                            <div class="small text-suave">${formatearFechaHora(mov.createdAt)} · Motivo: ${esc(mov.motivo || '—')} · Por: ${esc(autor)}</div>
                         </li>
                     `;
                 }
@@ -1037,8 +1264,8 @@ async function cargarHistorialEstudiante() {
                 for (let asig of resHist.data) {
                     tbody.innerHTML += `
                         <tr>
-                            <td class="px-1 px-md-2"><span class="codigo-asig">${asig.codigo}</span></td>
-                            <td class="px-1 px-md-2">${asig.nombre}</td>
+                            <td class="px-1 px-md-2"><span class="codigo-asig">${esc(asig.codigo)}</span></td>
+                            <td class="px-1 px-md-2">${esc(asig.nombre)}</td>
                             <td class="px-1 px-md-2">${asig.creditos}</td>
                             <td class="px-1 px-md-2"><span class="estado estado-ok">APR</span></td>
                         </tr>
@@ -1048,6 +1275,7 @@ async function cargarHistorialEstudiante() {
         }
     } catch (error) {
         console.error(error);
+        mostrarFalloCarga(cargarHistorialEstudiante);
     }
 }
 
@@ -1077,6 +1305,7 @@ async function cargarPerfilEstudiante() {
         }
     } catch (error) {
         console.error(error);
+        mostrarFalloCarga(cargarPerfilEstudiante);
     }
 
     formPerfil.onsubmit = async (e) => {
@@ -1088,12 +1317,13 @@ async function cargarPerfilEstudiante() {
             const res = await peticionApi('/users/profile', 'PUT', { telefono, correoPersonal });
             if (res.success === true) {
                 guardarUsuarioLocal(res.data);
-                alert('Datos personales actualizados correctamente.');
+                notificar('Datos personales actualizados correctamente.', 'ok');
             } else {
-                alert(res.message || 'No se pudo actualizar el perfil');
+                notificar(res.message || 'No se pudo actualizar el perfil');
             }
         } catch (error) {
             console.error(error);
+            notificar('Error de comunicación con el servidor. Inténtalo de nuevo.');
         }
     };
 
@@ -1105,20 +1335,21 @@ async function cargarPerfilEstudiante() {
             const passConfirmar = document.getElementById('passConfirmar').value;
 
             if (passwordNueva !== passConfirmar) {
-                alert('La nueva contraseña y su confirmación no coinciden.');
+                notificar('La nueva contraseña y su confirmación no coinciden.');
                 return;
             }
 
             try {
                 const res = await peticionApi('/auth/password', 'PUT', { passwordActual, passwordNueva });
                 if (res.success === true) {
-                    alert('Contraseña actualizada correctamente.');
+                    notificar('Contraseña actualizada correctamente.', 'ok');
                     formPass.reset();
                 } else {
-                    alert(res.message || 'Error al cambiar contraseña');
+                    notificar(res.message || 'Error al cambiar contraseña');
                 }
             } catch (error) {
                 console.error(error);
+                notificar('Error de comunicación con el servidor. Inténtalo de nuevo.');
             }
         };
     }
@@ -1134,7 +1365,7 @@ async function cargarPanelAdmin() {
 
     try {
         const res = await peticionApi('/reports/summary');
-        if (!res.success) return;
+        if (!res.success) { mostrarFalloCarga(cargarPanelAdmin, res.message || 'No se pudo obtener la información.'); return; }
 
         const d = res.data;
         const kpis = document.querySelectorAll('.kpi');
@@ -1155,7 +1386,7 @@ async function cargarPanelAdmin() {
             htmlBarras += `
                 <div class="cupo mb-3">
                     <div class="d-flex justify-content-between small">
-                        <span>${cod} · ${s.codigoSeccion}</span>
+                        <span>${esc(cod)} · ${esc(s.codigoSeccion)}</span>
                         <strong>${s.cuposOcupados}/${s.cupoMaximo}</strong>
                     </div>
                     <div class="progress"><div class="progress-bar ${clase}" style="width: ${s.porcentajeOcupacion}%"></div></div>
@@ -1178,6 +1409,7 @@ async function cargarPanelAdmin() {
         }
     } catch (error) {
         console.error(error);
+        mostrarFalloCarga(cargarPanelAdmin);
     }
 }
 
@@ -1187,7 +1419,7 @@ async function obtenerAsignaturasAdmin() {
 
     const busqueda = document.getElementById('buscarAsignatura')?.value || '';
     const tbody = tabla.querySelector('tbody');
-    tbody.innerHTML = '';
+    const turno = ++turnosBusqueda.obtenerAsignaturasAdmin;
 
     try {
         const [resAsig, resCarreras] = await Promise.all([
@@ -1199,7 +1431,7 @@ async function obtenerAsignaturasAdmin() {
         if (selDepto && resCarreras.success && selDepto.dataset.cargado !== '1') {
             selDepto.innerHTML = '';
             for (let c of resCarreras.data) {
-                selDepto.innerHTML += `<option value="${c._id}">${c.nombre}</option>`;
+                selDepto.innerHTML += `<option value="${c._id}">${esc(c.nombre)}</option>`;
             }
             selDepto.dataset.cargado = '1';
         }
@@ -1208,11 +1440,18 @@ async function obtenerAsignaturasAdmin() {
         if (selReq && resAsig.success && busqueda === '') {
             selReq.innerHTML = '';
             for (let a of resAsig.data) {
-                selReq.innerHTML += `<option value="${a._id}">${a.codigo} · ${a.nombre}</option>`;
+                selReq.innerHTML += `<option value="${a._id}">${esc(a.codigo)} · ${esc(a.nombre)}</option>`;
             }
         }
 
-        if (!resAsig.success) return;
+        if (turno !== turnosBusqueda.obtenerAsignaturasAdmin) return;
+        tbody.innerHTML = '';
+
+        if (!resAsig.success) { mostrarFalloCarga(obtenerAsignaturasAdmin, resAsig.message || 'No se pudo obtener la información.'); return; }
+
+        if (resAsig.data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-suave py-4">No se encontraron asignaturas.</td></tr>';
+        }
 
         for (let asig of resAsig.data) {
             const carreraNombre = asig.carreraId ? asig.carreraId.nombre : '—';
@@ -1224,20 +1463,20 @@ async function obtenerAsignaturasAdmin() {
 
             tbody.innerHTML += `
                 <tr>
-                    <td class="px-1 px-md-2"><span class="codigo-asig">${asig.codigo}</span></td>
+                    <td class="px-1 px-md-2"><span class="codigo-asig">${esc(asig.codigo)}</span></td>
                     <td class="px-1 px-md-2">
-                        ${asig.nombre}
-                        <div class="d-xl-none d-print-none small text-suave">${carreraNombre} · ${asig.creditos} UV · Requisitos: ${reqTexto} · ${badge}</div>
+                        ${esc(asig.nombre)}
+                        <div class="d-xl-none d-print-none small text-suave">${esc(carreraNombre)} · ${asig.creditos} UV · Requisitos: ${esc(reqTexto)} · ${badge}</div>
                     </td>
-                    <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${carreraNombre}</td>
+                    <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${esc(carreraNombre)}</td>
                     <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${asig.creditos}</td>
-                    <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${reqTexto}</td>
+                    <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${esc(reqTexto)}</td>
                     <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${badge}</td>
                     <td class="text-nowrap px-1 px-md-2">
-                        <button type="button" class="btn btn-light py-2" data-bs-toggle="modal" data-bs-target="#modalAsignatura" onclick="editarAsignatura('${asig._id}')">
+                        <button type="button" class="btn btn-light py-2" data-bs-toggle="modal" data-bs-target="#modalAsignatura" aria-label="Editar ${esc(asig.codigo)}" onclick="editarAsignatura('${asig._id}')">
                             <i class="bi bi-pencil"></i>
                         </button>
-                        <button type="button" class="btn btn-light py-2" data-bs-toggle="modal" data-bs-target="#modalEstado" onclick="prepararEstadoAsignatura('${asig._id}', ${!asig.activa})">
+                        <button type="button" class="btn btn-light py-2" data-bs-toggle="modal" data-bs-target="#modalEstado" aria-label="${asig.activa ? 'Desactivar' : 'Activar'} ${esc(asig.codigo)}" onclick="prepararEstadoAsignatura('${asig._id}', ${!asig.activa})">
                             <i class="bi ${iconoToggle}"></i>
                         </button>
                     </td>
@@ -1246,6 +1485,7 @@ async function obtenerAsignaturasAdmin() {
         }
     } catch (error) {
         console.error(error);
+        mostrarFalloCarga(obtenerAsignaturasAdmin);
     }
 }
 
@@ -1254,12 +1494,16 @@ function limpiarFormularioAsignatura() {
     isEdit = false;
     const form = document.getElementById('formAsignatura');
     if (form) form.reset();
+    const titulo = document.getElementById('tituloAsignatura');
+    if (titulo) titulo.textContent = 'Nueva asignatura';
     mostrarAlerta('asignaturaError', '');
 }
 
 async function editarAsignatura(id) {
     idGlobal = id;
     isEdit = true;
+    const titulo = document.getElementById('tituloAsignatura');
+    if (titulo) titulo.textContent = 'Editar asignatura';
     mostrarAlerta('asignaturaError', '');
 
     try {
@@ -1294,7 +1538,7 @@ async function obtenerSeccionesAdmin() {
 
     const busqueda = document.getElementById('buscarSeccion')?.value || '';
     const tbody = tabla.querySelector('tbody');
-    tbody.innerHTML = '';
+    const turno = ++turnosBusqueda.obtenerSeccionesAdmin;
 
     try {
         const [resSec, resAsig] = await Promise.all([
@@ -1306,12 +1550,19 @@ async function obtenerSeccionesAdmin() {
         if (selAsig && resAsig.success && selAsig.dataset.cargado !== '1') {
             selAsig.innerHTML = '<option value="">Selecciona…</option>';
             for (let a of resAsig.data) {
-                selAsig.innerHTML += `<option value="${a._id}">${a.codigo} · ${a.nombre}</option>`;
+                selAsig.innerHTML += `<option value="${a._id}">${esc(a.codigo)} · ${esc(a.nombre)}</option>`;
             }
             selAsig.dataset.cargado = '1';
         }
 
-        if (!resSec.success) return;
+        if (turno !== turnosBusqueda.obtenerSeccionesAdmin) return;
+        tbody.innerHTML = '';
+
+        if (!resSec.success) { mostrarFalloCarga(obtenerSeccionesAdmin, resSec.message || 'No se pudo obtener la información.'); return; }
+
+        if (resSec.data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center text-suave py-4">No se encontraron secciones.</td></tr>';
+        }
 
         for (let sec of resSec.data) {
             const asig = sec.asignaturaId || {};
@@ -1329,22 +1580,22 @@ async function obtenerSeccionesAdmin() {
             tbody.innerHTML += `
                 <tr>
                     <td class="px-1 px-md-2">
-                        <span class="codigo-asig">${asig.codigo || ''}</span>
-                        <div class="d-xl-none d-print-none small text-suave">${sec.docente} · ${horarioTxt} · ${sec.aula} · Cupo: ${sec.cuposOcupados}/${sec.cupoMaximo} · ${badge}</div>
+                        <span class="codigo-asig">${esc(asig.codigo)}</span>
+                        <div class="d-xl-none d-print-none small text-suave">${esc(sec.docente)} · ${esc(horarioTxt)} · ${esc(sec.aula)} · Cupo: ${sec.cuposOcupados}/${sec.cupoMaximo} · ${badge}</div>
                     </td>
-                    <td class="px-1 px-md-2">${sec.codigoSeccion}</td>
-                    <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${sec.docente}</td>
-                    <td class="text-nowrap d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${horarioTxt}</td>
-                    <td class="text-nowrap d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${sec.aula}</td>
+                    <td class="px-1 px-md-2">${esc(sec.codigoSeccion)}</td>
+                    <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${esc(sec.docente)}</td>
+                    <td class="text-nowrap d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${esc(horarioTxt)}</td>
+                    <td class="text-nowrap d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${esc(sec.aula)}</td>
                     <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">
                         <div class="cupo small">${sec.cuposOcupados}/${sec.cupoMaximo}<div class="progress"><div class="progress-bar ${claseBarra}" style="width: ${pct}%"></div></div></div>
                     </td>
                     <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${badge}</td>
                     <td class="text-nowrap px-1 px-md-2">
-                        <button type="button" class="btn btn-light py-2" data-bs-toggle="modal" data-bs-target="#modalSeccion" onclick="editarSeccion('${sec._id}')">
+                        <button type="button" class="btn btn-light py-2" data-bs-toggle="modal" data-bs-target="#modalSeccion" aria-label="Editar sección ${esc(sec.codigoSeccion)}" onclick="editarSeccion('${sec._id}')">
                             <i class="bi bi-pencil"></i>
                         </button>
-                        <button type="button" class="btn btn-light py-2" data-bs-toggle="modal" data-bs-target="#modalEstado" onclick="prepararEstadoSeccion('${sec._id}', ${!sec.activa})">
+                        <button type="button" class="btn btn-light py-2" data-bs-toggle="modal" data-bs-target="#modalEstado" aria-label="${sec.activa ? 'Desactivar' : 'Activar'} sección ${esc(sec.codigoSeccion)}" onclick="prepararEstadoSeccion('${sec._id}', ${!sec.activa})">
                             <i class="bi ${iconoToggle}"></i>
                         </button>
                     </td>
@@ -1353,6 +1604,7 @@ async function obtenerSeccionesAdmin() {
         }
     } catch (error) {
         console.error(error);
+        mostrarFalloCarga(obtenerSeccionesAdmin);
     }
 }
 
@@ -1361,12 +1613,16 @@ function limpiarFormularioSeccion() {
     isEdit = false;
     const form = document.getElementById('formSeccion');
     if (form) form.reset();
+    const titulo = document.getElementById('tituloSeccion');
+    if (titulo) titulo.textContent = 'Nueva sección';
     mostrarAlerta('seccionError', '');
 }
 
 async function editarSeccion(id) {
     idGlobal = id;
     isEdit = true;
+    const titulo = document.getElementById('tituloSeccion');
+    if (titulo) titulo.textContent = 'Editar sección';
     mostrarAlerta('seccionError', '');
 
     try {
@@ -1424,6 +1680,12 @@ async function cargarPeriodoAdmin() {
             const btnToggle = document.querySelector('.col-lg-4 section button');
             const btnModal = document.getElementById('btnCerrarPeriodo');
             const tituloModal = document.getElementById('tituloPeriodo');
+            const cuerpoModal = document.querySelector('#modalPeriodo .modal-body');
+            if (cuerpoModal) {
+                cuerpoModal.textContent = p.estado === 'abierto'
+                    ? 'Los estudiantes ya no podrán agregar ni confirmar asignaturas. ¿Deseas continuar?'
+                    : 'Los estudiantes podrán volver a agregar y confirmar asignaturas. ¿Deseas continuar?';
+            }
 
             if (p.estado === 'abierto') {
                 if (icono) icono.className = 'bi bi-unlock-fill fs-1 text-success';
@@ -1453,6 +1715,7 @@ async function cargarPeriodoAdmin() {
         }
     } catch (error) {
         console.error(error);
+        mostrarFalloCarga(cargarPeriodoAdmin);
     }
 
     form.onsubmit = async (e) => {
@@ -1490,11 +1753,18 @@ async function obtenerEstudiantesAdmin() {
 
     const busqueda = document.getElementById('buscarEstudiante')?.value || '';
     const tbody = tabla.querySelector('tbody');
-    tbody.innerHTML = '';
+    const turno = ++turnosBusqueda.obtenerEstudiantesAdmin;
 
     try {
         const res = await peticionApi(`/users/students?busqueda=${encodeURIComponent(busqueda)}`);
-        if (!res.success) return;
+        if (turno !== turnosBusqueda.obtenerEstudiantesAdmin) return;
+        tbody.innerHTML = '';
+
+        if (!res.success) { mostrarFalloCarga(obtenerEstudiantesAdmin, res.message || 'No se pudo obtener la información.'); return; }
+
+        if (res.data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center text-suave py-4">No se encontraron estudiantes.</td></tr>';
+        }
 
         for (let est of res.data) {
             const carreraNombre = est.carreraId ? est.carreraId.nombre : '—';
@@ -1509,12 +1779,12 @@ async function obtenerEstudiantesAdmin() {
 
             tbody.innerHTML += `
                 <tr>
-                    <td class="mono d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${est.numeroCuenta}</td>
+                    <td class="mono d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${esc(est.numeroCuenta)}</td>
                     <td class="px-1 px-md-2">
-                        ${est.nombre} ${est.apellido}
-                        <div class="d-xl-none d-print-none small text-suave">${est.numeroCuenta} · ${carreraNombre} · ${uv} UV</div>
+                        ${esc(est.nombre)} ${esc(est.apellido)}
+                        <div class="d-xl-none d-print-none small text-suave">${esc(est.numeroCuenta)} · ${esc(carreraNombre)} · ${uv} UV</div>
                     </td>
-                    <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${carreraNombre}</td>
+                    <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${esc(carreraNombre)}</td>
                     <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${uv}</td>
                     <td class="px-1 px-md-2">${badge}</td>
                     <td class="px-1 px-md-2">
@@ -1525,6 +1795,7 @@ async function obtenerEstudiantesAdmin() {
         }
     } catch (error) {
         console.error(error);
+        mostrarFalloCarga(obtenerEstudiantesAdmin);
     }
 }
 
@@ -1543,15 +1814,15 @@ async function verDetalleEstudiante(id) {
                 lista = '<ul class="list-group">';
                 for (let sec of matricula.secciones) {
                     const asig = sec.asignaturaId || {};
-                    lista += `<li class="list-group-item">${asig.codigo || ''} · ${asig.nombre || ''} · Sec. ${sec.codigoSeccion} · ${asig.creditos || 0} UV</li>`;
+                    lista += `<li class="list-group-item">${esc(asig.codigo)} · ${esc(asig.nombre)} · Sec. ${esc(sec.codigoSeccion)} · ${asig.creditos || 0} UV</li>`;
                 }
                 lista += '</ul>';
             }
 
             contenedor.innerHTML = `
                 <p class="mb-2">
-                    <strong>${estudiante.nombre} ${estudiante.apellido}</strong><br>
-                    <span class="mono small">${estudiante.numeroCuenta} · ${estudiante.correo}</span>
+                    <strong>${esc(estudiante.nombre)} ${esc(estudiante.apellido)}</strong><br>
+                    <span class="mono small">${esc(estudiante.numeroCuenta)} · ${esc(estudiante.correo)}</span>
                 </p>
                 ${lista}
             `;
@@ -1569,7 +1840,7 @@ async function cargarReportesAdmin() {
 
     try {
         const res = await peticionApi('/reports/general');
-        if (!res.success) return;
+        if (!res.success) { mostrarFalloCarga(cargarReportesAdmin, res.message || 'No se pudo obtener la información.'); return; }
 
         const { asignaturasMayorDemanda, estudiantesPorCarrera, seccionesLlenas } = res.data;
 
@@ -1581,7 +1852,7 @@ async function cargarReportesAdmin() {
                 html += `
                     <div class="cupo mb-3">
                         <div class="d-flex justify-content-between small">
-                            <span>${item.codigo} · ${item.nombre}</span>
+                            <span>${esc(item.codigo)} · ${esc(item.nombre)}</span>
                             <strong>${item.totalMatriculados}</strong>
                         </div>
                         <div class="progress"><div class="progress-bar" style="width: ${pct}%"></div></div>
@@ -1602,7 +1873,7 @@ async function cargarReportesAdmin() {
                     html += `
                         <div class="cupo mb-3">
                             <div class="d-flex justify-content-between small">
-                                <span>${item.nombre}</span>
+                                <span>${esc(item.nombre)}</span>
                                 <strong>${item.estudiantesMatriculados}</strong>
                             </div>
                             <div class="progress"><div class="progress-bar" style="width: ${pct}%"></div></div>
@@ -1624,13 +1895,13 @@ async function cargarReportesAdmin() {
                     tbody.innerHTML += `
                         <tr>
                             <td class="px-1 px-md-2">
-                                <span class="codigo-asig">${asig.codigo || ''}</span>
-                                <div>${asig.nombre || ''}</div>
-                                <div class="d-xl-none d-print-none small text-suave">${sec.docente} · ${sec.aula}</div>
+                                <span class="codigo-asig">${esc(asig.codigo)}</span>
+                                <div>${esc(asig.nombre)}</div>
+                                <div class="d-xl-none d-print-none small text-suave">${esc(sec.docente)} · ${esc(sec.aula)}</div>
                             </td>
-                            <td class="px-1 px-md-2">${sec.codigoSeccion}</td>
-                            <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${sec.docente}</td>
-                            <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${sec.aula}</td>
+                            <td class="px-1 px-md-2">${esc(sec.codigoSeccion)}</td>
+                            <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${esc(sec.docente)}</td>
+                            <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${esc(sec.aula)}</td>
                             <td class="px-1 px-md-2"><span class="estado estado-error">${sec.cuposOcupados}/${sec.cupoMaximo}</span></td>
                         </tr>
                     `;
@@ -1639,12 +1910,15 @@ async function cargarReportesAdmin() {
         }
     } catch (error) {
         console.error(error);
+        mostrarFalloCarga(cargarReportesAdmin);
     }
 }
 
 // =========================================================
 // Inicialización automática según la pantalla actual
 // =========================================================
+
+limpiarDatosDeEjemplo();
 
 document.addEventListener('DOMContentLoaded', async () => {
     const permitido = await inicializarLayoutPrivado();
@@ -1696,6 +1970,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     });
                     if (res.success === true) {
                         cerrarModalBootstrap('modalRetiro');
+                        formRetiro.reset();
+                        notificar('Asignatura retirada. Tu comprobante ya refleja el cambio.', 'ok');
                         cargarMiMatricula();
                     } else {
                         mostrarAlerta('retiroError', res.message || 'No se pudo retirar la asignatura');
@@ -1782,12 +2058,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (btnEstadoAsig) {
             btnEstadoAsig.addEventListener('click', async (e) => {
                 e.preventDefault();
-                const res = await peticionApi(`/subjects/${idGlobal}/status`, 'PATCH', { activa: estadoGlobal });
-                cerrarModalBootstrap('modalEstado');
-                if (res.success === true) {
-                    obtenerAsignaturasAdmin();
-                } else {
-                    alert(res.message || 'No se pudo cambiar el estado');
+                try {
+                    const res = await peticionApi(`/subjects/${idGlobal}/status`, 'PATCH', { activa: estadoGlobal });
+                    cerrarModalBootstrap('modalEstado');
+                    if (res.success === true) {
+                        obtenerAsignaturasAdmin();
+                    } else {
+                        notificar(res.message || 'No se pudo cambiar el estado');
+                    }
+                } catch (error) {
+                    console.error(error);
+                    cerrarModalBootstrap('modalEstado');
+                    notificar('Error de comunicación con el servidor. Inténtalo de nuevo.');
                 }
             });
         }
@@ -1863,13 +2145,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (btnEstadoSec) {
             btnEstadoSec.addEventListener('click', async (e) => {
                 e.preventDefault();
-                const res = await peticionApi(`/sections/${idGlobal}/status`, 'PATCH', { activa: estadoGlobal });
-                cerrarModalBootstrap('modalEstado');
-                if (res.success === true) {
-                    obtenerSeccionesAdmin();
-                } else {
-                    alert(res.message || 'No se pudo cambiar el estado');
-                }
+                try {
+                    const res = await peticionApi(`/sections/${idGlobal}/status`, 'PATCH', { activa: estadoGlobal });
+                    cerrarModalBootstrap('modalEstado');
+                    if (res.success === true) {
+                        obtenerSeccionesAdmin();
+                    } else {
+                        notificar(res.message || 'No se pudo cambiar el estado');
+                    }
+                } catch (error) {
+                    console.error(error);
+                    cerrarModalBootstrap('modalEstado');
+                    notificar('Error de comunicación con el servidor. Inténtalo de nuevo.');
+               }
             });
         }
     }
@@ -1880,13 +2168,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (btnCerrarPeriodo) {
             btnCerrarPeriodo.addEventListener('click', async (e) => {
                 e.preventDefault();
-                const res = await peticionApi(`/periods/${idGlobal}/status`, 'PATCH', { estado: estadoGlobal });
-                cerrarModalBootstrap('modalPeriodo');
-                if (res.success === true) {
-                    cargarPeriodoAdmin();
-                    inicializarLayoutPrivado();
-                } else {
-                    alert(res.message || 'No se pudo cambiar el estado del período');
+                try {
+                    const res = await peticionApi(`/periods/${idGlobal}/status`, 'PATCH', { estado: estadoGlobal });
+                    cerrarModalBootstrap('modalPeriodo');
+                    if (res.success === true) {
+                        cargarPeriodoAdmin();
+                        inicializarLayoutPrivado();
+                    } else {
+                        notificar(res.message || 'No se pudo cambiar el estado del período');
+                    }
+                } catch (error) {
+                    console.error(error);
+                    cerrarModalBootstrap('modalPeriodo');
+                    notificar('Error de comunicación con el servidor. Inténtalo de nuevo.');
                 }
             });
         }

@@ -14,6 +14,23 @@ const registrarEstudiante = async (datos) => {
     if (!nombre || !apellido || !correo || !numeroCuenta || !carreraId || !password) {
         throw crearError('Todos los campos obligatorios deben completarse', 400);
     }
+   
+    const soloLetras = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' -]{2,60}$/;
+    if (!soloLetras.test(nombre) || !soloLetras.test(apellido)) {
+        throw crearError('Nombres y apellidos solo pueden contener letras y espacios (mínimo 2 caracteres)', 400);
+    }
+
+    if (!/^[^\s@]+@unah\.hn$/.test(correo)) {
+        throw crearError('El correo debe ser institucional (@unah.hn)', 400);
+    }
+
+    if (!/^\d{11}$/.test(numeroCuenta)) {
+        throw crearError('El número de cuenta debe tener 11 dígitos', 400);
+    }
+
+    if (!/^(?=.*[A-Z])(?=.*\d).{8,}$/.test(password)) {
+        throw crearError('La contraseña debe tener mínimo 8 caracteres, una mayúscula y un número', 400);
+    }    
 
     const existenteCorreo = await Usuario.findOne({ correo: correo });
     if (existenteCorreo) {
@@ -99,8 +116,8 @@ const obtenerUsuarioActual = async (usuarioId) => {
 };
 
 const cambiarContrasena = async (usuarioId, passwordActual, passwordNueva) => {
-    if (!passwordActual || !passwordNueva || passwordNueva.length < 8) {
-        throw crearError('La nueva contraseña debe tener al menos 8 caracteres', 400);
+    if (!passwordActual || !passwordNueva || !/^(?=.*[A-Z])(?=.*\d).{8,}$/.test(passwordNueva)) {
+        throw crearError('La nueva contraseña debe tener mínimo 8 caracteres, una mayúscula y un número', 400);
     }
 
     const usuario = await Usuario.findById(usuarioId);
