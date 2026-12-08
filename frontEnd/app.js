@@ -6,6 +6,39 @@ let idSecundarioGlobal = null;
 let estadoGlobal = null;
 let isEdit = false;
 const turnosBusqueda = { obtenerAsignaturasAdmin: 0, obtenerSeccionesAdmin: 0, obtenerEstudiantesAdmin: 0 };
+let carrerasCache = null;
+
+// Carreras (activas e inactivas) para filtros y formularios del administrador
+async function obtenerCarrerasCache(forzar = false) {
+    if (!carrerasCache || forzar) {
+        const res = await peticionApi('/careers?todas=true');
+        carrerasCache = res.success ? res.data : [];
+    }
+    return carrerasCache;
+}
+
+// Llena una sola vez un <select> de filtro con "Todas las carreras" + la lista
+async function llenarFiltroCarreras(selectId) {
+    const sel = document.getElementById(selectId);
+    if (!sel || sel.dataset.cargado === '1') return;
+    let carreras = [];
+    try {
+        carreras = await obtenerCarrerasCache();
+    } catch (error) {
+        // Sin conexión: el filtro queda en "Todas" y la tabla muestra su propio aviso de fallo
+        console.error(error);
+        return;
+    }
+    let opciones = '<option value="">Todas las carreras</option>';
+    for (let c of carreras) {
+        opciones += `<option value="${c._id}">${esc(c.codigo)} · ${esc(c.nombre)}</option>`;
+    }
+    sel.innerHTML = opciones;
+    // Permite abrir la pantalla ya filtrada, p. ej. asignaturas.html?carrera=<id>
+    const carreraUrl = new URLSearchParams(window.location.search).get('carrera');
+    if (carreraUrl && carreras.some((c) => String(c._id) === carreraUrl)) sel.value = carreraUrl;
+    sel.dataset.cargado = '1';
+}
 
 // =========================================================
 // Módulo de sesión y comunicación con la API
@@ -229,11 +262,20 @@ function limpiarDatosDeEjemplo() {
     }
 }
 
+// Fechas del período (se guardan como medianoche UTC): se muestran en UTC para no correr un día
 function formatearFechaCorta(fechaIso) {
     if (!fechaIso) return '—';
     const fecha = new Date(fechaIso);
     if (isNaN(fecha.getTime())) return '—';
     return fecha.toLocaleDateString('es-HN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+}
+
+// Momentos con hora (p. ej. la confirmación de la matrícula): se muestran en la hora local
+function formatearDiaLocal(fechaIso) {
+    if (!fechaIso) return '—';
+    const fecha = new Date(fechaIso);
+    if (isNaN(fecha.getTime())) return '—';
+    return fecha.toLocaleDateString('es-HN', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 function formatearFechaHora(fechaIso) {
@@ -692,29 +734,23 @@ async function cargarOfertaAcademica() {
     const contenedor = document.getElementById('resultados');
     if (!contenedor) return;
 
-    const selectDepto = document.getElementById('filtroDepto');
-    try {
-        const resCarreras = await peticionApi('/careers');
-        if (resCarreras.success && selectDepto && selectDepto.dataset.cargado !== '1') {
-            selectDepto.innerHTML = '<option value="">Todos</option>';
-            for (let c of resCarreras.data) {
-                selectDepto.innerHTML += `<option value="${c._id}">${esc(c.nombre)}</option>`;
-            }
-            selectDepto.dataset.cargado = '1';
-        }
-    } catch (error) {
-        console.error(error);
+    // El backend solo devuelve la oferta del plan de estudios de la carrera del estudiante
+    const usuarioOferta = obtenerUsuarioLocal();
+    const textoPlan = document.getElementById('textoPlan');
+    if (textoPlan && usuarioOferta && usuarioOferta.carreraId) {
+        textoPlan.textContent = usuarioOferta.carreraId.nombre || '';
     }
 
+    const selectPeriodo = document.getElementById('filtroPeriodoPlan');
     const busqueda = document.getElementById('filtroTexto')?.value || '';
-    const carreraId = selectDepto?.value || '';
+    const periodoPlan = selectPeriodo?.value || '';
     const jornada = document.getElementById('filtroJornada')?.value || '';
     const soloConCupo = document.getElementById('filtroCupo')?.checked ? 'true' : 'false';
 
     contenedor.innerHTML = '<div class="tarjeta tarjeta-cuerpo text-center text-suave">Cargando oferta académica...</div>';
 
     try {
-        const params = `?busqueda=${encodeURIComponent(busqueda)}&carreraId=${encodeURIComponent(carreraId)}&jornada=${encodeURIComponent(jornada)}&soloConCupo=${soloConCupo}`;
+        const params = `?busqueda=${encodeURIComponent(busqueda)}&periodoPlan=${encodeURIComponent(periodoPlan)}&jornada=${encodeURIComponent(jornada)}&soloConCupo=${soloConCupo}`;
         const [resSec, resMat, resHist] = await Promise.all([
             peticionApi(`/sections${params}`),
             peticionApi('/enrollments/me'),
@@ -737,6 +773,19 @@ async function cargarOfertaAcademica() {
         }
 
         const secciones = resSec.data || [];
+
+        // Opciones del filtro "Período del plan" a partir de la oferta completa de la carrera
+        const sinFiltros = !busqueda && !periodoPlan && !jornada && soloConCupo !== 'true';
+        if (selectPeriodo && selectPeriodo.dataset.cargado !== '1' && sinFiltros) {
+            const periodos = [...new Set(secciones.map((s) => s.asignaturaId?.periodoPlan).filter(Boolean))].sort((a, b) => a - b);
+            let opciones = '<option value="">Todos</option>';
+            for (let n of periodos) {
+                opciones += `<option value="${n}">Período ${n}</option>`;
+            }
+            selectPeriodo.innerHTML = opciones;
+            selectPeriodo.dataset.cargado = '1';
+        }
+
         if (secciones.length === 0) {
             contenedor.innerHTML = '<div class="tarjeta vacio"><i class="bi bi-inbox"></i><p class="mt-2 mb-0">No se encontraron secciones con esos filtros.</p></div>';
             return;
@@ -754,6 +803,8 @@ async function cargarOfertaAcademica() {
             }
             grupo.secciones.push(sec);
         }
+        // Ordenadas como en el plan de estudios: por período y luego por código
+        grupos.sort((a, b) => (a.asignatura.periodoPlan || 99) - (b.asignatura.periodoPlan || 99) || a.asignatura.codigo.localeCompare(b.asignatura.codigo));
 
         contenedor.innerHTML = '';
         for (let grupo of grupos) {
@@ -777,7 +828,7 @@ async function cargarOfertaAcademica() {
             else if (!cumpleRequisitos) badgeEstado = '<span class="estado estado-error">Requisito pendiente</span>';
 
             const textoReq = codigosReq.length > 0 ? `Requisito: ${codigosReq.join(', ')}` : 'Sin requisitos';
-            const carreraAsig = asig.carreraId ? asig.carreraId.nombre : '';
+            const textoPeriodo = asig.periodoPlan ? `Período ${asig.periodoPlan} del plan` : '';
 
             let filasHtml = '';
             for (let sec of grupo.secciones) {
@@ -820,7 +871,7 @@ async function cargarOfertaAcademica() {
                         <div class="uv"><strong>${asig.creditos}</strong><small>UV</small></div>
                         <div>
                             <span class="codigo-asig">${esc(asig.codigo)}</span> <strong>${esc(asig.nombre)}</strong> ${badgeEstado}
-                            <div class="small text-suave mt-1">${esc(carreraAsig)} · ${esc(textoReq)}</div>
+                            <div class="small text-suave mt-1">${esc(textoPeriodo)} · ${esc(textoReq)}</div>
                         </div>
                     </div>
                     ${filasHtml}
@@ -1072,7 +1123,7 @@ async function cargarMiMatricula() {
         if (kpis.length >= 3) {
             kpis[0].querySelector('.valor').textContent = matricula && matricula.codigoMatricula ? matricula.codigoMatricula : 'Sin confirmar';
             kpis[0].querySelector('.small').textContent = matricula && matricula.fechaConfirmacion
-                ? `Confirmada el ${formatearFechaCorta(matricula.fechaConfirmacion)}`
+                ? `Confirmada el ${formatearDiaLocal(matricula.fechaConfirmacion)}`
                 : 'Aún sin confirmar';
 
             kpis[1].querySelector('.valor').textContent = `${matricula ? matricula.totalCreditos : 0} UV`;
@@ -1418,31 +1469,13 @@ async function obtenerAsignaturasAdmin() {
     if (!tabla) return;
 
     const busqueda = document.getElementById('buscarAsignatura')?.value || '';
+    await llenarFiltroCarreras('filtroCarreraAsig');
+    const carreraFiltro = document.getElementById('filtroCarreraAsig')?.value || '';
     const tbody = tabla.querySelector('tbody');
     const turno = ++turnosBusqueda.obtenerAsignaturasAdmin;
 
     try {
-        const [resAsig, resCarreras] = await Promise.all([
-            peticionApi(`/subjects?incluirInactivas=true&busqueda=${encodeURIComponent(busqueda)}`),
-            peticionApi('/careers?todas=true')
-        ]);
-
-        const selDepto = document.getElementById('departamento');
-        if (selDepto && resCarreras.success && selDepto.dataset.cargado !== '1') {
-            selDepto.innerHTML = '';
-            for (let c of resCarreras.data) {
-                selDepto.innerHTML += `<option value="${c._id}">${esc(c.nombre)}</option>`;
-            }
-            selDepto.dataset.cargado = '1';
-        }
-
-        const selReq = document.getElementById('requisitos');
-        if (selReq && resAsig.success && busqueda === '') {
-            selReq.innerHTML = '';
-            for (let a of resAsig.data) {
-                selReq.innerHTML += `<option value="${a._id}">${esc(a.codigo)} · ${esc(a.nombre)}</option>`;
-            }
-        }
+        const resAsig = await peticionApi(`/subjects?incluirInactivas=true&busqueda=${encodeURIComponent(busqueda)}&carreraId=${encodeURIComponent(carreraFiltro)}`);
 
         if (turno !== turnosBusqueda.obtenerAsignaturasAdmin) return;
         tbody.innerHTML = '';
@@ -1454,8 +1487,13 @@ async function obtenerAsignaturasAdmin() {
         }
 
         for (let asig of resAsig.data) {
-            const carreraNombre = asig.carreraId ? asig.carreraId.nombre : '—';
-            const reqTexto = (asig.prerrequisitos || []).map((r) => r.codigo).join(', ') || '—';
+            // Carreras donde aparece (con su período) y requisitos de cada plan
+            const planes = asig.planes || [];
+            const carreraNombre = planes.map((p) => `${p.carreraId ? p.carreraId.codigo : '?'} P${p.periodo}`).join(', ') || '—';
+            const reqTexto = planes
+                .filter((p) => (p.prerrequisitos || []).length > 0)
+                .map((p) => `${p.carreraId ? p.carreraId.codigo : '?'}: ${(p.prerrequisitos || []).map((r) => r.codigo).join(', ')}`)
+                .join(' · ') || '—';
             const badge = asig.activa
                 ? '<span class="estado estado-ok">Activa</span>'
                 : '<span class="estado estado-neutro">Inactiva</span>';
@@ -1496,7 +1534,49 @@ function limpiarFormularioAsignatura() {
     if (form) form.reset();
     const titulo = document.getElementById('tituloAsignatura');
     if (titulo) titulo.textContent = 'Nueva asignatura';
+    pintarPlanesFormulario([]);
     mostrarAlerta('asignaturaError', '');
+}
+
+// Fila del formulario: carrera, período del plan y requisitos (códigos separados por coma)
+function filaPlanHtml(plan = {}) {
+    const idCarrera = plan.carreraId ? String(plan.carreraId._id || plan.carreraId) : '';
+    let opciones = '<option value="">Selecciona…</option>';
+    for (let c of carrerasCache || []) {
+        const inactiva = c.activa === false ? ' (inactiva)' : '';
+        opciones += `<option value="${c._id}" ${String(c._id) === idCarrera ? 'selected' : ''}>${esc(c.codigo)} · ${esc(c.nombre)}${inactiva}</option>`;
+    }
+    const requisitos = (plan.prerrequisitos || []).map((r) => r.codigo || '').filter(Boolean).join(', ');
+    return `
+        <div class="row g-2 align-items-end fila-plan mb-2">
+            <div class="col-12 col-md-5"><label class="form-label small mb-1">Carrera</label><select class="form-select plan-carrera" aria-label="Carrera" required>${opciones}</select></div>
+            <div class="col-4 col-md-2"><label class="form-label small mb-1">Período</label><input class="form-control plan-periodo" type="number" min="1" max="20" aria-label="Período del plan" required value="${plan.periodo || ''}"></div>
+            <div class="col-6 col-md-4"><label class="form-label small mb-1">Requisitos</label><input class="form-control plan-requisitos" aria-label="Requisitos" placeholder="Ej.: MM-110, MM-111" value="${esc(requisitos)}"></div>
+            <div class="col-2 col-md-1 text-end"><button type="button" class="btn btn-light py-2 btn-quitar-plan" aria-label="Quitar esta carrera"><i class="bi bi-trash"></i></button></div>
+        </div>
+    `;
+}
+
+function pintarPlanesFormulario(planes = []) {
+    const contenedor = document.getElementById('planesAsignatura');
+    if (!contenedor) return;
+    const lista = planes.length > 0 ? planes : [{}];
+    contenedor.innerHTML = lista.map((p) => filaPlanHtml(p)).join('');
+}
+
+function leerPlanesFormulario() {
+    const planes = [];
+    for (let fila of document.querySelectorAll('#planesAsignatura .fila-plan')) {
+        planes.push({
+            carreraId: fila.querySelector('.plan-carrera').value,
+            periodo: Number(fila.querySelector('.plan-periodo').value),
+            prerrequisitos: fila.querySelector('.plan-requisitos').value
+                .split(',')
+                .map((codigo) => codigo.trim().toUpperCase())
+                .filter(Boolean)
+        });
+    }
+    return planes;
 }
 
 async function editarAsignatura(id) {
@@ -1513,14 +1593,9 @@ async function editarAsignatura(id) {
             document.getElementById('codigo').value = a.codigo;
             document.getElementById('nombre').value = a.nombre;
             document.getElementById('uv').value = a.creditos;
-            document.getElementById('departamento').value = a.carreraId ? a.carreraId._id : '';
             document.getElementById('descripcion').value = a.descripcion || '';
-
-            const idsReq = (a.prerrequisitos || []).map((r) => String(r._id));
-            const selReq = document.getElementById('requisitos');
-            for (let opt of selReq.options) {
-                opt.selected = idsReq.includes(String(opt.value));
-            }
+            await obtenerCarrerasCache();
+            pintarPlanesFormulario(a.planes || []);
         }
     } catch (error) {
         console.error(error);
@@ -1537,12 +1612,14 @@ async function obtenerSeccionesAdmin() {
     if (!tabla) return;
 
     const busqueda = document.getElementById('buscarSeccion')?.value || '';
+    await llenarFiltroCarreras('filtroCarreraSec');
+    const carreraFiltro = document.getElementById('filtroCarreraSec')?.value || '';
     const tbody = tabla.querySelector('tbody');
     const turno = ++turnosBusqueda.obtenerSeccionesAdmin;
 
     try {
         const [resSec, resAsig] = await Promise.all([
-            peticionApi(`/sections?incluirInactivas=true&busqueda=${encodeURIComponent(busqueda)}`),
+            peticionApi(`/sections?incluirInactivas=true&busqueda=${encodeURIComponent(busqueda)}&carreraId=${encodeURIComponent(carreraFiltro)}`),
             peticionApi('/subjects')
         ]);
 
@@ -1752,11 +1829,13 @@ async function obtenerEstudiantesAdmin() {
     if (!tabla) return;
 
     const busqueda = document.getElementById('buscarEstudiante')?.value || '';
+    await llenarFiltroCarreras('filtroCarreraEst');
+    const carreraFiltro = document.getElementById('filtroCarreraEst')?.value || '';
     const tbody = tabla.querySelector('tbody');
     const turno = ++turnosBusqueda.obtenerEstudiantesAdmin;
 
     try {
-        const res = await peticionApi(`/users/students?busqueda=${encodeURIComponent(busqueda)}`);
+        const res = await peticionApi(`/users/students?busqueda=${encodeURIComponent(busqueda)}&carreraId=${encodeURIComponent(carreraFiltro)}`);
         if (turno !== turnosBusqueda.obtenerEstudiantesAdmin) return;
         tbody.innerHTML = '';
 
@@ -1915,6 +1994,139 @@ async function cargarReportesAdmin() {
 }
 
 // =========================================================
+// Administración de carreras
+// =========================================================
+
+async function obtenerCarrerasAdmin() {
+    const tabla = document.getElementById('tablaCarreras');
+    if (!tabla) return;
+    const tbody = tabla.querySelector('tbody');
+
+    try {
+        const res = await peticionApi('/careers?todas=true&totales=true');
+        if (!res.success) {
+            mostrarFalloCarga(obtenerCarrerasAdmin, res.message || 'No se pudo obtener la información.');
+            return;
+        }
+        carrerasCache = res.data;
+        tbody.innerHTML = '';
+
+        if (res.data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center text-suave py-4">No hay carreras registradas.</td></tr>';
+        }
+
+        for (let c of res.data) {
+            const badge = c.activa
+                ? '<span class="estado estado-ok">Activa</span>'
+                : '<span class="estado estado-neutro">Inactiva</span>';
+            const iconoToggle = c.activa ? 'bi-toggle-on text-danger' : 'bi-toggle-off text-success';
+            tbody.innerHTML += `
+                <tr>
+                    <td class="px-1 px-md-2"><span class="codigo-asig">${esc(c.codigo)}</span></td>
+                    <td class="px-1 px-md-2">
+                        ${esc(c.nombre)}
+                        <div class="small text-suave">${esc(c.descripcion || '')}</div>
+                        <div class="d-xl-none d-print-none small text-suave">${c.totalAsignaturas} asignaturas · ${c.totalEstudiantes} estudiantes · ${badge}</div>
+                    </td>
+                    <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${c.totalAsignaturas}</td>
+                    <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${c.totalEstudiantes}</td>
+                    <td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">${badge}</td>
+                    <td class="text-nowrap px-1 px-md-2">
+                        <a class="btn btn-light py-2" href="asignaturas.html?carrera=${c._id}" aria-label="Ver plan de ${esc(c.codigo)}" title="Ver asignaturas del plan"><i class="bi bi-book"></i></a>
+                        <button type="button" class="btn btn-light py-2" data-bs-toggle="modal" data-bs-target="#modalCarrera" aria-label="Editar ${esc(c.codigo)}" onclick="editarCarrera('${c._id}')"><i class="bi bi-pencil"></i></button>
+                        <button type="button" class="btn btn-light py-2" data-bs-toggle="modal" data-bs-target="#modalEstado" aria-label="${c.activa ? 'Desactivar' : 'Activar'} ${esc(c.codigo)}" onclick="prepararEstadoCarrera('${c._id}', ${!c.activa})"><i class="bi ${iconoToggle}"></i></button>
+                    </td>
+                </tr>
+            `;
+        }
+    } catch (error) {
+        console.error(error);
+        mostrarFalloCarga(obtenerCarrerasAdmin);
+    }
+}
+
+function limpiarFormularioCarrera() {
+    idGlobal = null;
+    isEdit = false;
+    document.getElementById('formCarrera')?.reset();
+    const titulo = document.getElementById('tituloCarrera');
+    if (titulo) titulo.textContent = 'Nueva carrera';
+    mostrarAlerta('carreraError', '');
+}
+
+function editarCarrera(id) {
+    idGlobal = id;
+    isEdit = true;
+    mostrarAlerta('carreraError', '');
+    const titulo = document.getElementById('tituloCarrera');
+    if (titulo) titulo.textContent = 'Editar carrera';
+    const c = (carrerasCache || []).find((x) => String(x._id) === String(id));
+    if (!c) return;
+    document.getElementById('codigoCarrera').value = c.codigo;
+    document.getElementById('nombreCarrera').value = c.nombre;
+    document.getElementById('descripcionCarrera').value = c.descripcion || '';
+}
+
+function prepararEstadoCarrera(id, nuevoEstado) {
+    idGlobal = id;
+    estadoGlobal = nuevoEstado;
+    const texto = document.getElementById('textoEstadoCarrera');
+    if (texto) {
+        texto.textContent = nuevoEstado
+            ? '¿Deseas activar esta carrera? Volverá a aparecer en el formulario de registro.'
+            : '¿Deseas desactivar esta carrera? Dejará de aparecer en el registro de nuevos estudiantes. Sus estudiantes y asignaturas se conservan.';
+    }
+}
+
+function inicializarCarrerasAdmin() {
+    obtenerCarrerasAdmin();
+
+    document.querySelector('[data-bs-target="#modalCarrera"]:not([onclick])')?.addEventListener('click', limpiarFormularioCarrera);
+
+    document.getElementById('formCarrera')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        mostrarAlerta('carreraError', '');
+        const body = {
+            codigo: document.getElementById('codigoCarrera').value.trim().toUpperCase(),
+            nombre: document.getElementById('nombreCarrera').value.trim(),
+            descripcion: document.getElementById('descripcionCarrera').value.trim()
+        };
+        try {
+            const res = await peticionApi(isEdit ? `/careers/${idGlobal}` : '/careers', isEdit ? 'PUT' : 'POST', body);
+            if (res.success === true) {
+                cerrarModalBootstrap('modalCarrera');
+                notificar(res.message || 'Carrera guardada', 'ok');
+                limpiarFormularioCarrera();
+                obtenerCarrerasAdmin();
+            } else {
+                mostrarAlerta('carreraError', res.message || 'No se pudo guardar la carrera');
+            }
+        } catch (error) {
+            console.error(error);
+            mostrarAlerta('carreraError', 'Error de comunicación con la API.');
+        }
+    });
+
+    document.getElementById('btnCambiarEstado')?.addEventListener('click', async (e) => {
+        e.preventDefault();
+        try {
+            const res = await peticionApi(`/careers/${idGlobal}/status`, 'PATCH', { activa: estadoGlobal });
+            cerrarModalBootstrap('modalEstado');
+            if (res.success === true) {
+                notificar(res.message, 'ok');
+                obtenerCarrerasAdmin();
+            } else {
+                notificar(res.message || 'No se pudo cambiar el estado');
+            }
+        } catch (error) {
+            console.error(error);
+            cerrarModalBootstrap('modalEstado');
+            notificar('Error de comunicación con el servidor. Inténtalo de nuevo.');
+        }
+    });
+}
+
+// =========================================================
 // Inicialización automática según la pantalla actual
 // =========================================================
 
@@ -2013,6 +2225,22 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (buscadorAsig) {
             buscadorAsig.addEventListener('input', obtenerAsignaturasAdmin);
         }
+        document.getElementById('filtroCarreraAsig')?.addEventListener('change', obtenerAsignaturasAdmin);
+
+        // Agregar o quitar carreras (planes) en el formulario
+        document.getElementById('btnAgregarPlan')?.addEventListener('click', () => {
+            document.getElementById('planesAsignatura').insertAdjacentHTML('beforeend', filaPlanHtml());
+        });
+        document.getElementById('planesAsignatura')?.addEventListener('click', (e) => {
+            const boton = e.target.closest('.btn-quitar-plan');
+            if (!boton) return;
+            const filas = document.querySelectorAll('#planesAsignatura .fila-plan');
+            if (filas.length > 1) {
+                boton.closest('.fila-plan').remove();
+            } else {
+                mostrarAlerta('asignaturaError', 'La asignatura debe pertenecer al menos a una carrera.');
+            }
+        });
 
         const formAsig = document.getElementById('formAsignatura');
         if (formAsig) {
@@ -2020,19 +2248,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                 e.preventDefault();
                 mostrarAlerta('asignaturaError', '');
 
-                const selReq = document.getElementById('requisitos');
-                const prerrequisitos = [];
-                for (let opt of selReq.options) {
-                    if (opt.selected) prerrequisitos.push(opt.value);
-                }
-
                 const body = {
                     codigo: document.getElementById('codigo').value,
                     nombre: document.getElementById('nombre').value,
                     creditos: Number(document.getElementById('uv').value),
-                    carreraId: document.getElementById('departamento').value,
                     descripcion: document.getElementById('descripcion').value,
-                    prerrequisitos
+                    planes: leerPlanesFormulario()
                 };
 
                 const endpoint = isEdit ? `/subjects/${idGlobal}` : '/subjects';
@@ -2087,6 +2308,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (buscadorSec) {
             buscadorSec.addEventListener('input', obtenerSeccionesAdmin);
         }
+        document.getElementById('filtroCarreraSec')?.addEventListener('change', obtenerSeccionesAdmin);
 
         const formSec = document.getElementById('formSeccion');
         if (formSec) {
@@ -2192,6 +2414,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (buscadorEst) {
             buscadorEst.addEventListener('input', obtenerEstudiantesAdmin);
         }
+        document.getElementById('filtroCarreraEst')?.addEventListener('change', obtenerEstudiantesAdmin);
+    }
+
+    if (document.getElementById('tablaCarreras')) {
+        inicializarCarrerasAdmin();
     }
 
     if (document.getElementById('reporteDemanda') || document.getElementById('tablaLlenas')) {

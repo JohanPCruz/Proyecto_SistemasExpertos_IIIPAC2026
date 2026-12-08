@@ -22,6 +22,7 @@
         <div class="menu-titulo">Administración</div>
         <nav class="nav flex-column gap-1">
           <a class="nav-link" href="panel.html"><i class="bi bi-speedometer2"></i>Panel</a>
+          <a class="nav-link" href="carreras.html"><i class="bi bi-mortarboard"></i>Carreras</a>
           <a class="nav-link" href="asignaturas.html"><i class="bi bi-book"></i>Asignaturas</a>
           <a class="nav-link active" aria-current="page" href="secciones.html"><i class="bi bi-grid-1x2"></i>Secciones</a>
           <a class="nav-link" href="periodo.html"><i class="bi bi-calendar-range"></i>Período</a>
@@ -52,7 +53,7 @@
           <button type="button" class="btn btn-unah py-2" data-bs-toggle="modal" data-bs-target="#modalSeccion"><i class="bi bi-plus-lg me-1"></i>Nueva sección</button>
         </div>
         <section class="tarjeta">
-          <div class="tarjeta-cuerpo"><input type="search" class="form-control buscador" id="buscarSeccion" placeholder="Asignatura, docente o aula" aria-label="Buscar sección"></div>
+          <div class="tarjeta-cuerpo"><div class="row g-2"><div class="col-md-7"><input type="search" class="form-control buscador" id="buscarSeccion" placeholder="Asignatura, docente o aula" aria-label="Buscar sección"></div><div class="col-md-5"><select class="form-select" id="filtroCarreraSec" aria-label="Filtrar por carrera"><option value="">Todas las carreras</option></select></div></div></div>
           <div class="table-responsive">
             <table class="table table-unah" id="tablaSecciones">
               <thead><tr><th class="px-1 px-md-2">Asignatura</th><th class="px-1 px-md-2">Sec.</th><th class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">Docente</th><th class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">Horario</th><th class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">Aula</th><th class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">Cupo</th><th class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">Estado</th><th class="px-1 px-md-2">Acciones</th></tr></thead>

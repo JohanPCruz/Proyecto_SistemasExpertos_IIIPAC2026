@@ -54,9 +54,48 @@ const validarBloquesHorario = (horario = []) => {
     }
 };
 
+// ---------------------------------------------------------
+// Planes de estudio: una asignatura puede estar en varias carreras
+// ---------------------------------------------------------
+
+const idDe = (valor) => (valor && valor._id ? valor._id : valor);
+
+// Rutas para poblar la carrera y los requisitos de cada plan
+const POBLAR_PLANES = [
+    { path: 'planes.carreraId', select: 'nombre codigo' },
+    { path: 'planes.prerrequisitos', select: 'codigo nombre creditos' }
+];
+
+// Devuelve el plan (período y requisitos) de la asignatura para una carrera, o null si no pertenece
+const planDeCarrera = (asignatura, carreraId) => {
+    if (!asignatura || !carreraId) return null;
+    for (let plan of asignatura.planes || []) {
+        if (String(idDe(plan.carreraId)) === String(idDe(carreraId))) {
+            return plan;
+        }
+    }
+    return null;
+};
+
+// Vista de la asignatura desde la carrera de un estudiante:
+// "prerrequisitos" y "periodoPlan" pasan a ser los de su plan de estudios
+const asignaturaParaCarrera = (asignatura, carreraId) => {
+    if (!asignatura) return asignatura;
+    const obj = asignatura.toObject ? asignatura.toObject() : { ...asignatura };
+    const plan = planDeCarrera(obj, carreraId);
+    obj.perteneceAlPlan = Boolean(plan);
+    obj.periodoPlan = plan ? plan.periodo : null;
+    obj.prerrequisitos = plan ? plan.prerrequisitos || [] : [];
+    return obj;
+};
+
 module.exports = {
     crearError,
     aMinutos,
     hayChoqueHorario,
-    validarBloquesHorario
+    validarBloquesHorario,
+    idDe,
+    POBLAR_PLANES,
+    planDeCarrera,
+    asignaturaParaCarrera
 };

@@ -1,11 +1,11 @@
 {
   "info": {
-    "_postman_id": "97f14f15-3248-40b8-8f1d-ce2ec07078ee",
+    "_postman_id": "835d10b5-0bc2-49e2-b094-a7527a4d3257",
     "name": "Sistema_Matricula_UNAH",
     "description": "Colección de la sección 3 (Documentación de la API REST) y la sección 4 (Matriz de pruebas obligatorias) del Documento_Proyecto_Sistema_Matricula_UNAH.\n\nAntes de ejecutar: en backEnd, node seed.js y luego node index.js. Ejecutar toda la colección con Run collection, en orden.\n\nNo usa environment: API key, credenciales e ids están en la pestaña Variables de la colección.\n\nSeguridad: todas las peticiones bajo /api llevan el header x-api-key (configurado en Authorization de la colección). Las rutas protegidas envían el header x-user-id con el _id que devuelve POST /api/auth/login, y el backend valida el rol (estudiante o admin).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "60480313",
-    "_collection_link": "https://go.postman.co/collection/60480313-97f14f15-3248-40b8-8f1d-ce2ec07078ee?source=collection_link"
+    "_collection_link": "https://go.postman.co/collection/60480313-835d10b5-0bc2-49e2-b094-a7527a4d3257?source=collection_link"
   },
   "item": [
     {
@@ -62,8 +62,9 @@
                   "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"success es true\", () => pm.expect(pm.response.json().success).to.eql(true));",
                   "const lista = pm.response.json().data;",
-                  "pm.test(\"Hay carreras\", () => pm.expect(lista.length).to.be.above(0));",
-                  "pm.collectionVariables.set(\"carreraId\", lista[0]._id);"
+                  "const isc = lista.find((c) => c.codigo === \"ISC\");",
+                  "pm.test(\"Incluye Ingeniería en Sistemas\", () => pm.expect(isc).to.not.be.undefined);",
+                  "pm.collectionVariables.set(\"carreraId\", isc._id);"
                 ]
               }
             }
@@ -403,7 +404,8 @@
                 "exec": [
                   "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"success es true\", () => pm.expect(pm.response.json().success).to.eql(true));",
-                  "pm.test(\"Devuelve un arreglo\", () => pm.expect(pm.response.json().data).to.be.an(\"array\"));"
+                  "const lista = pm.response.json().data;",
+                  "pm.test(\"Están las cinco carreras del seed\", () => [\"ISC\", \"IA\", \"DER\", \"AE\", \"QI\"].forEach((c) => pm.expect(lista.map((x) => x.codigo)).to.include(c)));"
                 ]
               }
             }
@@ -421,6 +423,220 @@
               "path": [
                 "api",
                 "careers"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/careers",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const letras = \"ABCDEFGHIJKLMNOPQRSTUVWXYZ\";",
+                  "let codigo = \"PM\";",
+                  "for (let i = 0; i < 3; i++) codigo += letras[Math.floor(Math.random() * letras.length)];",
+                  "pm.collectionVariables.set(\"codigoCarrera\", codigo);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"success es true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "pm.collectionVariables.set(\"carreraNuevaId\", pm.response.json().data._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{adminId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Carrera de Prueba Postman\",\n  \"codigo\": \"{{codigoCarrera}}\",\n  \"descripcion\": \"Creada desde Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:3000/api/careers",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "careers"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/careers/:id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"success es true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "pm.test(\"Es la carrera creada\", () => pm.expect(pm.response.json().data.codigo).to.eql(pm.collectionVariables.get(\"codigoCarrera\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{adminId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/careers/{{carreraNuevaId}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "careers",
+                "{{carreraNuevaId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /api/careers/:id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"success es true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "pm.test(\"Guardó el nuevo nombre\", () => pm.expect(pm.response.json().data.nombre).to.match(/editada/));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{adminId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Carrera de Prueba Postman (editada)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:3000/api/careers/{{carreraNuevaId}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "careers",
+                "{{carreraNuevaId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /api/careers/:id/status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"success es true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "pm.test(\"Queda inactiva\", () => pm.expect(pm.response.json().data.activa).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{adminId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"activa\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:3000/api/careers/{{carreraNuevaId}}/status",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "careers",
+                "{{carreraNuevaId}}",
+                "status"
               ]
             }
           },
@@ -541,7 +757,7 @@
                 "exec": [
                   "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"success es true\", () => pm.expect(pm.response.json().success).to.eql(true));",
-                  "pm.test(\"Todas coinciden con la búsqueda\", () => pm.response.json().data.forEach((a) => pm.expect(a.codigo + a.nombre).to.match(/IS/i)));"
+                  "pm.test(\"Todas coinciden con la búsqueda\", () => pm.response.json().data.forEach((a) => pm.expect(a.codigo + a.nombre).to.match(/ISC/i)));"
                 ]
               }
             }
@@ -556,7 +772,7 @@
               }
             ],
             "url": {
-              "raw": "http://localhost:3000/api/subjects?busqueda=IS",
+              "raw": "http://localhost:3000/api/subjects?busqueda=ISC",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -569,7 +785,7 @@
               "query": [
                 {
                   "key": "busqueda",
-                  "value": "IS"
+                  "value": "ISC"
                 }
               ]
             }
@@ -584,7 +800,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.collectionVariables.set(\"codigoAsignatura\", \"PM-\" + String(Date.now()).slice(-3));"
+                  "pm.collectionVariables.set(\"codigoAsignatura\", \"PM-\" + String(Date.now()).slice(-4));"
                 ]
               }
             },
@@ -616,7 +832,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"codigo\": \"{{codigoAsignatura}}\",\n  \"nombre\": \"Asignatura de prueba Postman\",\n  \"creditos\": 3,\n  \"carreraId\": \"{{carreraId}}\",\n  \"prerrequisitos\": []\n}",
+              "raw": "{\n  \"codigo\": \"{{codigoAsignatura}}\",\n  \"nombre\": \"Asignatura de prueba Postman\",\n  \"creditos\": 3,\n  \"planes\": [\n    {\n      \"carreraId\": \"{{carreraId}}\",\n      \"periodo\": 1,\n      \"prerrequisitos\": []\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -818,11 +1034,12 @@
                   "const secciones = pm.response.json().data || [];",
                   "const buscar = (cod, sec) => secciones.find((s) => s.asignaturaId && s.asignaturaId.codigo === cod && s.codigoSeccion === sec);",
                   "const ids = {",
-                  "    secIs411_1000: buscar(\"IS-411\", \"1000\"), secIs411_1600: buscar(\"IS-411\", \"1600\"),",
-                  "    secIs410_0900: buscar(\"IS-410\", \"0900\"), secMm202_0900: buscar(\"MM-202\", \"0900\"),",
-                  "    secMm202_1400: buscar(\"MM-202\", \"1400\"), secSc101_0700: buscar(\"SC-101\", \"0700\"),",
-                  "    secFf101_1800: buscar(\"FF-101\", \"1800\")",
+                  "    secIsc321_0900: buscar(\"ISC-321\", \"0900\"), secIsc321_1400: buscar(\"ISC-321\", \"1400\"),",
+                  "    secIsc351_1000: buscar(\"ISC-351\", \"1000\"), secIsc331_1100: buscar(\"ISC-331\", \"1100\"),",
+                  "    secIsc331_1600: buscar(\"ISC-331\", \"1600\"), secIsc333_1300: buscar(\"ISC-333\", \"1300\"),",
+                  "    secIsc312_1100: buscar(\"ISC-312\", \"1100\"), secIsc312_1400: buscar(\"ISC-312\", \"1400\")",
                   "};",
+                  "pm.test(\"Solo muestra asignaturas del plan de María (ISC)\", () => secciones.forEach((s) => pm.expect(s.asignaturaId.perteneceAlPlan).to.eql(true)));",
                   "pm.test(\"Están las secciones del seed\", () => Object.values(ids).forEach((s) => pm.expect(s).to.not.be.undefined));",
                   "Object.entries(ids).forEach(([k, s]) => s && pm.collectionVariables.set(k, s._id));"
                 ]
@@ -1602,7 +1819,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"periodoId\": \"{{periodoId}}\",\n  \"seccionIds\": [\n    \"{{secIs411_1000}}\"\n  ]\n}",
+              "raw": "{\n  \"periodoId\": \"{{periodoId}}\",\n  \"seccionIds\": [\n    \"{{secIsc351_1000}}\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1634,8 +1851,8 @@
                 "exec": [
                   "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"success es true\", () => pm.expect(pm.response.json().success).to.eql(true));",
-                  "const sec = (pm.response.json().data || []).find((s) => s._id === pm.collectionVariables.get(\"secIs411_1000\"));",
-                  "pm.test(\"IS-411 1000 tiene 19/30\", () => pm.expect(sec.cuposOcupados + \"/\" + sec.cupoMaximo).to.eql(\"19/30\"));"
+                  "const sec = (pm.response.json().data || []).find((s) => s._id === pm.collectionVariables.get(\"secIsc351_1000\"));",
+                  "pm.test(\"ISC-351 1000 tiene 4/34\", () => pm.expect(sec.cuposOcupados + \"/\" + sec.cupoMaximo).to.eql(\"4/34\"));"
                 ]
               }
             }
@@ -1698,7 +1915,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"periodoId\": \"{{periodoId}}\",\n  \"seccionIds\": [\n    \"{{secIs411_1600}}\"\n  ]\n}",
+              "raw": "{\n  \"periodoId\": \"{{periodoId}}\",\n  \"seccionIds\": [\n    \"{{secIsc321_0900}}\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1754,7 +1971,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"periodoId\": \"{{periodoId}}\",\n  \"seccionIds\": [\n    \"{{secIs410_0900}}\",\n    \"{{secMm202_1400}}\",\n    \"{{secSc101_0700}}\",\n    \"{{secFf101_1800}}\"\n  ]\n}",
+              "raw": "{\n  \"periodoId\": \"{{periodoId}}\",\n  \"seccionIds\": [\n    \"{{secIsc321_1400}}\",\n    \"{{secIsc331_1600}}\",\n    \"{{secIsc333_1300}}\",\n    \"{{secIsc312_1100}}\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1810,7 +2027,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"periodoId\": \"{{periodoId}}\",\n  \"seccionIds\": [\n    \"{{secIs410_0900}}\",\n    \"{{secMm202_0900}}\"\n  ]\n}",
+              "raw": "{\n  \"periodoId\": \"{{periodoId}}\",\n  \"seccionIds\": [\n    \"{{secIsc321_1400}}\",\n    \"{{secIsc312_1400}}\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1866,7 +2083,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"periodoId\": \"{{periodoId}}\",\n  \"seccionIds\": [\n    \"{{secIs410_0900}}\"\n  ]\n}",
+              "raw": "{\n  \"periodoId\": \"{{periodoId}}\",\n  \"seccionIds\": [\n    \"{{secIsc351_1000}}\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1889,6 +2106,50 @@
           "response": []
         },
         {
+          "name": "CP-06 a CP-08 · La matrícula de Kevin no cambió",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"success es true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "const m = pm.response.json().data.matricula;",
+                  "pm.test(\"Sigue solo con ISC-351 (4 UV)\", () => {",
+                  "    pm.expect(m.totalCreditos).to.eql(4);",
+                  "    pm.expect(m.secciones.map((s) => s._id)).to.eql([pm.collectionVariables.get(\"secIsc351_1000\")]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{estudiante2Id}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/enrollments/me",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "enrollments",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "CP-10 · Preparar: obtener matrícula de María",
           "event": [
             {
@@ -1899,7 +2160,7 @@
                   "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"success es true\", () => pm.expect(pm.response.json().success).to.eql(true));",
                   "const m = pm.response.json().data.matricula;",
-                  "pm.test(\"María tiene matrícula confirmada de 11 UV\", () => pm.expect(m.totalCreditos).to.eql(11));",
+                  "pm.test(\"María tiene matrícula confirmada de 13 UV\", () => pm.expect(m.totalCreditos).to.eql(13));",
                   "pm.collectionVariables.set(\"matriculaMariaId\", m._id);"
                 ]
               }
@@ -2017,7 +2278,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"seccionId\": \"{{secSc101_0700}}\",\n  \"motivo\": \"Prueba CP-10\"\n}",
+              "raw": "{\n  \"seccionId\": \"{{secIsc331_1100}}\",\n  \"motivo\": \"Prueba CP-10\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2104,7 +2365,7 @@
                 "exec": [
                   "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"success es true\", () => pm.expect(pm.response.json().success).to.eql(true));",
-                  "pm.test(\"Créditos bajan de 11 a 7\", () => pm.expect(pm.response.json().data.totalCreditos).to.eql(7));"
+                  "pm.test(\"Créditos bajan de 13 a 9\", () => pm.expect(pm.response.json().data.totalCreditos).to.eql(9));"
                 ]
               }
             }
@@ -2125,7 +2386,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"seccionId\": \"{{secSc101_0700}}\",\n  \"motivo\": \"Retiro de prueba CP-11\"\n}",
+              "raw": "{\n  \"seccionId\": \"{{secIsc331_1100}}\",\n  \"motivo\": \"Retiro de prueba CP-11\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2150,6 +2411,87 @@
           "response": []
         },
         {
+          "name": "CP-11 · Verificar cupo liberado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"success es true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "const sec = (pm.response.json().data || []).find((s) => s._id === pm.collectionVariables.get(\"secIsc331_1100\"));",
+                  "pm.test(\"ISC-331 1100 pasa de 2/25 a 1/25\", () => pm.expect(sec.cuposOcupados + \"/\" + sec.cupoMaximo).to.eql(\"1/25\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{estudianteId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/sections",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "sections"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "CP-11 · Verificar historial",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"success es true\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "const movs = pm.response.json().data;",
+                  "pm.test(\"El historial registra el retiro de ISC-331\", () => pm.expect(movs.some((m) => m.accion === \"retirar\" && JSON.stringify(m).includes(\"ISC-331\"))).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{estudianteId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/enrollments/movements",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "api",
+                "enrollments",
+                "movements"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "CP-12 · Generar comprobante",
           "event": [
             {
@@ -2160,8 +2502,8 @@
                   "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"success es true\", () => pm.expect(pm.response.json().success).to.eql(true));",
                   "const texto = JSON.stringify(pm.response.json().data);",
-                  "pm.test(\"Ya no incluye SC-101 como vigente y suma 7 UV\", () => {",
-                  "    pm.expect(texto).to.match(/\"totalCreditos\":7/);",
+                  "pm.test(\"Ya no incluye ISC-331 como vigente y suma 9 UV\", () => {",
+                  "    pm.expect(texto).to.match(/\"totalCreditos\":9/);",
                   "});"
                 ]
               }
@@ -2314,31 +2656,43 @@
       "value": ""
     },
     {
-      "key": "secIs411_1000",
+      "key": "codigoCarrera",
       "value": ""
     },
     {
-      "key": "secIs411_1600",
+      "key": "carreraNuevaId",
       "value": ""
     },
     {
-      "key": "secIs410_0900",
+      "key": "secIsc321_0900",
       "value": ""
     },
     {
-      "key": "secMm202_0900",
+      "key": "secIsc321_1400",
       "value": ""
     },
     {
-      "key": "secMm202_1400",
+      "key": "secIsc351_1000",
       "value": ""
     },
     {
-      "key": "secSc101_0700",
+      "key": "secIsc331_1100",
       "value": ""
     },
     {
-      "key": "secFf101_1800",
+      "key": "secIsc331_1600",
+      "value": ""
+    },
+    {
+      "key": "secIsc333_1300",
+      "value": ""
+    },
+    {
+      "key": "secIsc312_1100",
+      "value": ""
+    },
+    {
+      "key": "secIsc312_1400",
       "value": ""
     }
   ]

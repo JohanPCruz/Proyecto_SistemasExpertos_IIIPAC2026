@@ -1,7 +1,13 @@
 const Seccion = require('../models/Secciones');
 const Asignatura = require('../models/Asignaturas');
 const Periodo = require('../models/Periodos');
-const { crearError, aMinutos, validarBloquesHorario } = require('./service.helpers');
+const { crearError, aMinutos, validarBloquesHorario, POBLAR_PLANES, planDeCarrera, asignaturaParaCarrera } = require('./service.helpers');
+
+const POBLAR_ASIGNATURA = {
+    path: 'asignaturaId',
+    select: 'codigo nombre creditos descripcion planes activa',
+    populate: POBLAR_PLANES
+};
 
 const coincideJornada = (horario = [], jornada) => {
     if (!jornada) return true;
@@ -18,8 +24,12 @@ const coincideJornada = (horario = [], jornada) => {
     return true;
 };
 
-const formatearSeccion = (seccionDoc) => {
+// carreraEstudiante: si viene, la asignatura se muestra con el período y los requisitos de esa carrera
+const formatearSeccion = (seccionDoc, carreraEstudiante = null) => {
     const obj = seccionDoc.toObject ? seccionDoc.toObject() : { ...seccionDoc };
+    if (carreraEstudiante && obj.asignaturaId) {
+        obj.asignaturaId = asignaturaParaCarrera(obj.asignaturaId, carreraEstudiante);
+    }
     const cupoMaximo = Number(obj.cupoMaximo || 0);
     const cuposOcupados = Number(obj.cuposOcupados || 0);
     return {
@@ -51,14 +61,7 @@ const obtenerSecciones = async (filtros = {}) => {
     }
 
     const secciones = await Seccion.find(query)
-        .populate({
-            path: 'asignaturaId',
-            select: 'codigo nombre creditos descripcion prerrequisitos carreraId activa',
-            populate: [
-                { path: 'carreraId', select: 'nombre codigo' },
-                { path: 'prerrequisitos', select: 'codigo nombre creditos' }
-            ]
-        })
+        .populate(POBLAR_ASIGNATURA)
         .populate('periodoId', 'nombre estado maxCreditos')
         .sort({ codigoSeccion: 1 });
 
@@ -68,7 +71,14 @@ const obtenerSecciones = async (filtros = {}) => {
         if (!sec.asignaturaId) return false;
         if (!filtros.incluirInactivas && sec.asignaturaId.activa === false) return false;
 
-        if (filtros.carreraId && String(sec.asignaturaId.carreraId?._id || sec.asignaturaId.carreraId) !== String(filtros.carreraId)) {
+        // Estudiante: solo la oferta de su carrera. Admin: filtro opcional por carrera
+        const carreraFiltro = filtros.carreraEstudiante || filtros.carreraId;
+        const plan = carreraFiltro ? planDeCarrera(sec.asignaturaId, carreraFiltro) : null;
+        if (carreraFiltro && !plan) {
+            return false;
+        }
+
+        if (filtros.periodoPlan && (!plan || Number(plan.periodo) !== Number(filtros.periodoPlan))) {
             return false;
         }
 
@@ -94,26 +104,19 @@ const obtenerSecciones = async (filtros = {}) => {
         return true;
     });
 
-    return filtradas.map(formatearSeccion);
+    return filtradas.map((sec) => formatearSeccion(sec, filtros.carreraEstudiante));
 };
 
-const obtenerSeccionPorId = async (id) => {
+const obtenerSeccionPorId = async (id, carreraEstudiante = null) => {
     const seccion = await Seccion.findById(id)
-        .populate({
-            path: 'asignaturaId',
-            select: 'codigo nombre creditos descripcion prerrequisitos carreraId activa',
-            populate: [
-                { path: 'carreraId', select: 'nombre codigo' },
-                { path: 'prerrequisitos', select: 'codigo nombre creditos' }
-            ]
-        })
+        .populate(POBLAR_ASIGNATURA)
         .populate('periodoId', 'nombre estado maxCreditos');
 
     if (!seccion) {
         throw crearError('Sección no encontrada', 404);
     }
 
-    return formatearSeccion(seccion);
+    return formatearSeccion(seccion, carreraEstudiante);
 };
 
 const crearSeccion = async (datos) => {

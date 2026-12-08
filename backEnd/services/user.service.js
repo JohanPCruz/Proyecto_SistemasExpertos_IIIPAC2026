@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Usuario = require('../models/usuarios');
 const Matricula = require('../models/Matriculas');
 const Periodo = require('../models/Periodos');
@@ -53,7 +54,12 @@ const obtenerHistorialAcademico = async (usuarioId) => {
 };
 
 const obtenerEstudiantes = async (filtros = {}) => {
-    const estudiantes = await Usuario.find({ rol: 'estudiante' })
+    const filtroMongo = { rol: 'estudiante' };
+    if (filtros.carreraId) {
+        if (!mongoose.isValidObjectId(filtros.carreraId)) return [];
+        filtroMongo.carreraId = filtros.carreraId;
+    }
+    const estudiantes = await Usuario.find(filtroMongo)
         .select('-passwordHash')
         .populate('carreraId', 'nombre codigo');
 

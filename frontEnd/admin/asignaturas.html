@@ -22,6 +22,7 @@
         <div class="menu-titulo">Administración</div>
         <nav class="nav flex-column gap-1">
           <a class="nav-link" href="panel.html"><i class="bi bi-speedometer2"></i>Panel</a>
+          <a class="nav-link" href="carreras.html"><i class="bi bi-mortarboard"></i>Carreras</a>
           <a class="nav-link active" aria-current="page" href="asignaturas.html"><i class="bi bi-book"></i>Asignaturas</a>
           <a class="nav-link" href="secciones.html"><i class="bi bi-grid-1x2"></i>Secciones</a>
           <a class="nav-link" href="periodo.html"><i class="bi bi-calendar-range"></i>Período</a>
@@ -48,14 +49,14 @@
 
       <main class="pantalla mw-100">
         <div class="encabezado">
-          <div><div class="migas">Administración académica</div><h1>Asignaturas</h1><p class="text-suave mb-0 mt-1">Catálogo de asignaturas.</p></div>
+          <div><div class="migas">Administración académica</div><h1>Asignaturas</h1><p class="text-suave mb-0 mt-1">Catálogo de asignaturas y planes de estudio por carrera.</p></div>
           <button type="button" class="btn btn-unah py-2" data-bs-toggle="modal" data-bs-target="#modalAsignatura"><i class="bi bi-plus-lg me-1"></i>Nueva asignatura</button>
         </div>
         <section class="tarjeta">
-          <div class="tarjeta-cuerpo"><input type="search" class="form-control buscador" id="buscarAsignatura" placeholder="Buscar por código o nombre" aria-label="Buscar asignatura"></div>
+          <div class="tarjeta-cuerpo"><div class="row g-2"><div class="col-md-7"><input type="search" class="form-control buscador" id="buscarAsignatura" placeholder="Buscar por código o nombre" aria-label="Buscar asignatura"></div><div class="col-md-5"><select class="form-select" id="filtroCarreraAsig" aria-label="Filtrar por carrera"><option value="">Todas las carreras</option></select></div></div></div>
           <div class="table-responsive">
             <table class="table table-unah" id="tablaAsignaturas">
-              <thead><tr><th class="px-1 px-md-2">Código</th><th class="px-1 px-md-2">Nombre</th><th class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">Departamento</th><th class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">UV</th><th class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">Requisitos</th><th class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">Estado</th><th class="px-1 px-md-2">Acciones</th></tr></thead>
+              <thead><tr><th class="px-1 px-md-2">Código</th><th class="px-1 px-md-2">Nombre</th><th class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">Carreras (período)</th><th class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">UV</th><th class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">Requisitos</th><th class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">Estado</th><th class="px-1 px-md-2">Acciones</th></tr></thead>
               <tbody>
                 <tr><td class="px-1 px-md-2"><span class="codigo-asig">IS-410</span></td><td class="px-1 px-md-2">Programación Orientada a Objetos<div class="d-xl-none d-print-none small text-suave">Ingeniería en Sistemas · 4 UV · Requisitos: IS-310 · <span class="estado estado-ok">Activa</span></div></td><td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">Ingeniería en Sistemas</td><td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">4</td><td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">IS-310</td><td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2"><span class="estado estado-ok">Activa</span></td><td class="text-nowrap px-1 px-md-2"><button type="button" class="btn btn-light py-2" data-bs-toggle="modal" data-bs-target="#modalAsignatura" aria-label="Editar IS-410"><i class="bi bi-pencil"></i></button> <button type="button" class="btn btn-light text-danger py-2" data-bs-toggle="modal" data-bs-target="#modalEstado" aria-label="Cambiar estado de IS-410"><i class="bi bi-toggle-on"></i></button></td></tr>
                 <tr><td class="px-1 px-md-2"><span class="codigo-asig">IS-411</span></td><td class="px-1 px-md-2">Algoritmos y Estructuras de Datos<div class="d-xl-none d-print-none small text-suave">Ingeniería en Sistemas · 4 UV · Requisitos: IS-310 · <span class="estado estado-ok">Activa</span></div></td><td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">Ingeniería en Sistemas</td><td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">4</td><td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2">IS-310</td><td class="d-none d-xl-table-cell d-print-table-cell px-1 px-md-2"><span class="estado estado-ok">Activa</span></td><td class="text-nowrap px-1 px-md-2"><button type="button" class="btn btn-light py-2" data-bs-toggle="modal" data-bs-target="#modalAsignatura" aria-label="Editar IS-411"><i class="bi bi-pencil"></i></button> <button type="button" class="btn btn-light text-danger py-2" data-bs-toggle="modal" data-bs-target="#modalEstado" aria-label="Cambiar estado de IS-411"><i class="bi bi-toggle-on"></i></button></td></tr>
@@ -74,12 +75,11 @@
       <form class="modal-content" id="formAsignatura" action="asignaturas.html">
         <div class="modal-header bg-unah text-white"><h2 class="modal-title h5" id="tituloAsignatura">Datos de la asignatura</h2><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
         <div class="modal-body"><div class="row g-3">
-          <div class="col-md-4"><label class="form-label small fw-semibold" for="codigo">Código</label><input class="form-control" id="codigo" pattern="[A-Z]{2}-\d{3}" title="Formato AA-000" required></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold" for="codigo">Código</label><input class="form-control" id="codigo" pattern="[A-Z]{2,4}-\d{3,4}" title="Formato AA-000 a AAAA-0000" required></div>
           <div class="col-md-8"><label class="form-label small fw-semibold" for="nombre">Nombre</label><input class="form-control" id="nombre" required></div>
-          <div class="col-md-4"><label class="form-label small fw-semibold" for="uv">Unidades valorativas</label><input class="form-control" type="number" id="uv" min="1" max="6" required></div>
-          <div class="col-md-8"><label class="form-label small fw-semibold" for="departamento">Departamento</label><select class="form-select" id="departamento"><option>Ingeniería en Sistemas</option><option>Matemática</option><option>Física</option><option>Filosofía</option></select></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold" for="uv">Unidades valorativas</label><input class="form-control" type="number" id="uv" min="1" max="10" required></div>
           <div class="col-12"><label class="form-label small fw-semibold" for="descripcion">Descripción</label><textarea class="form-control" id="descripcion" rows="2"></textarea></div>
-          <div class="col-12"><label class="form-label small fw-semibold" for="requisitos">Prerrequisitos</label><select class="form-select" id="requisitos" multiple size="4"><option>IS-310 · Programación II</option><option>IS-410 · Programación Orientada a Objetos</option><option>MM-110 · Matemática I</option><option>MM-201 · Cálculo I</option></select></div>
+          <div class="col-12"><div class="d-flex justify-content-between align-items-center mb-2"><span class="form-label small fw-semibold mb-0">Carreras y plan de estudios</span><button type="button" class="btn btn-outline-unah btn-sm" id="btnAgregarPlan"><i class="bi bi-plus-lg me-1"></i>Agregar carrera</button></div><p class="small text-suave mb-2">Una asignatura puede estar en varias carreras, con período y requisitos distintos en cada una. Los requisitos se escriben por código, separados por coma.</p><div id="planesAsignatura"></div></div>
         </div><div id="asignaturaError" role="alert"></div></div>
         <div class="modal-footer"><button type="button" class="btn btn-light py-2" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-unah py-2">Guardar</button></div>
       </form>

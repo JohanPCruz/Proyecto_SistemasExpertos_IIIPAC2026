@@ -52,15 +52,15 @@
 
       <main class="pantalla mw-100">
         <div class="encabezado">
-          <div><div class="migas">Estudiante · Matrícula</div><h1>Oferta académica</h1><p class="text-suave mb-0 mt-1">Busca por código o nombre y agrega secciones a tu selección.</p></div>
+          <div><div class="migas">Estudiante · Matrícula</div><h1>Oferta académica</h1><p class="text-suave mb-0 mt-1">Plan de estudios: <strong id="textoPlan">tu carrera</strong>. Busca por código o nombre y agrega secciones a tu selección.</p></div>
           <a href="seleccion.html" class="btn btn-unah py-2"><i class="bi bi-basket2 me-1"></i>Mi selección <span class="badge bg-oro text-dark">1</span></a>
         </div>
 
         <form class="tarjeta tarjeta-cuerpo mb-3" id="formFiltros" action="oferta.html">
           <div class="row g-3 align-items-end">
             <div class="col-lg-4"><label class="form-label small fw-semibold" for="filtroTexto">Buscar</label><input class="form-control" type="search" id="filtroTexto" placeholder="Código o nombre"></div>
-            <div class="col-sm-6 col-lg-3"><label class="form-label small fw-semibold" for="filtroDepto">Departamento</label>
-              <select class="form-select" id="filtroDepto"><option value="">Todos</option><option>Ingeniería en Sistemas</option><option>Matemática</option><option>Filosofía</option><option>Ciencias Sociales</option></select></div>
+            <div class="col-sm-6 col-lg-3"><label class="form-label small fw-semibold" for="filtroPeriodoPlan">Período del plan</label>
+              <select class="form-select" id="filtroPeriodoPlan"><option value="">Todos</option></select></div>
             <div class="col-sm-6 col-lg-2"><label class="form-label small fw-semibold" for="filtroJornada">Jornada</label>
               <select class="form-select" id="filtroJornada"><option value="">Todas</option><option>Mañana</option><option>Tarde</option><option>Noche</option></select></div>
             <div class="col-sm-6 col-lg-2"><div class="form-check"><input class="form-check-input" type="checkbox" id="filtroCupo"><label class="form-check-label small" for="filtroCupo">Solo con cupos</label></div></div>

@@ -3,7 +3,7 @@ const HistorialMovimiento = require('../models/Hist-matr_retiros');
 const Seccion = require('../models/Secciones');
 const Usuario = require('../models/usuarios');
 const Periodo = require('../models/Periodos');
-const { crearError, hayChoqueHorario } = require('./service.helpers');
+const { crearError, hayChoqueHorario, POBLAR_PLANES, planDeCarrera } = require('./service.helpers');
 
 const generarCodigoMatricula = (nombrePeriodo = '') => {
     const anio = new Date().getFullYear();
@@ -27,11 +27,11 @@ const poblarMatricula = (consulta) => {
         })
         .populate({
             path: 'secciones',
-            populate: { path: 'asignaturaId', select: 'codigo nombre creditos prerrequisitos carreraId activa' }
+            populate: { path: 'asignaturaId', select: 'codigo nombre creditos planes activa' }
         })
         .populate({
             path: 'seccionesSeleccionadas',
-            populate: { path: 'asignaturaId', select: 'codigo nombre creditos prerrequisitos carreraId activa' }
+            populate: { path: 'asignaturaId', select: 'codigo nombre creditos planes activa' }
         })
         .populate({
             path: 'seccionesRetiradas',
@@ -88,8 +88,13 @@ const calcularResumenReglas = (estudiante, periodo, seccionesMatriculadas = [], 
 
     let prerrequisitosCumplidos = true;
     for (let sec of seccionesSeleccionadas) {
-        const prereqs = sec.asignaturaId ? sec.asignaturaId.prerrequisitos || [] : [];
-        for (let req of prereqs) {
+        // Los requisitos dependen del plan de estudios de la carrera del estudiante
+        const plan = planDeCarrera(sec.asignaturaId, estudiante.carreraId);
+        if (!plan) {
+            prerrequisitosCumplidos = false;
+            continue;
+        }
+        for (let req of plan.prerrequisitos || []) {
             if (!incluyeId(aprobadas, req)) {
                 prerrequisitosCumplidos = false;
             }
@@ -142,6 +147,12 @@ const validarSeccionParaEstudiante = (seccion, estudiante, periodo, seccionesVig
         throw crearError('La asignatura de esta sección no está activa', 409);
     }
 
+    // Solo se matriculan asignaturas del plan de estudios de la carrera del estudiante
+    const plan = planDeCarrera(asignatura, estudiante.carreraId);
+    if (!plan) {
+        throw crearError(`La asignatura ${asignatura.codigo} no pertenece al plan de estudios de tu carrera`, 409);
+    }
+
     if (seccion.cuposOcupados >= seccion.cupoMaximo) {
         throw crearError(`La sección ${asignatura.codigo} (${seccion.codigoSeccion}) no tiene cupos disponibles`, 409);
     }
@@ -162,7 +173,7 @@ const validarSeccionParaEstudiante = (seccion, estudiante, periodo, seccionesVig
     }
 
     const faltantes = [];
-    for (let req of asignatura.prerrequisitos || []) {
+    for (let req of plan.prerrequisitos || []) {
         if (!incluyeId(aprobadas, req)) {
             faltantes.push(req.codigo || req);
         }
@@ -192,7 +203,7 @@ const cargarSeccionesConAsignatura = async (ids = []) => {
     if (!ids || ids.length === 0) return [];
     return Seccion.find({ _id: { $in: ids } }).populate({
         path: 'asignaturaId',
-        populate: { path: 'prerrequisitos', select: 'codigo nombre' }
+        populate: POBLAR_PLANES
     });
 };
 
@@ -202,7 +213,7 @@ const obtenerMatriculaActual = async (estudianteId) => {
         throw crearError('No hay períodos académicos registrados', 404);
     }
 
-    const estudiante = await Usuario.findById(estudianteId).select('asignaturasAprobadas');
+    const estudiante = await Usuario.findById(estudianteId).select('asignaturasAprobadas carreraId');
     if (!estudiante) {
         throw crearError('Estudiante no encontrado', 404);
     }
@@ -231,14 +242,14 @@ const agregarASeleccion = async (estudianteId, seccionId) => {
         throw crearError('El período de matrícula está cerrado', 409);
     }
 
-    const estudiante = await Usuario.findById(estudianteId).select('asignaturasAprobadas');
+    const estudiante = await Usuario.findById(estudianteId).select('asignaturasAprobadas carreraId');
     if (!estudiante) {
         throw crearError('Estudiante no encontrado', 404);
     }
 
     const seccion = await Seccion.findById(seccionId).populate({
         path: 'asignaturaId',
-        populate: { path: 'prerrequisitos', select: 'codigo nombre' }
+        populate: POBLAR_PLANES
     });
     if (!seccion) {
         throw crearError('Sección no encontrada', 404);
@@ -307,7 +318,7 @@ const confirmarMatricula = async (estudianteId, seccionIds = null) => {
         throw crearError('No se puede confirmar matrícula porque el período está cerrado', 409);
     }
 
-    const estudiante = await Usuario.findById(estudianteId).select('asignaturasAprobadas');
+    const estudiante = await Usuario.findById(estudianteId).select('asignaturasAprobadas carreraId');
     if (!estudiante) {
         throw crearError('Estudiante no encontrado', 404);
     }
